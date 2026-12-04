@@ -1994,6 +1994,7 @@ function handleAction(p) {
       qList.forEach(q => { const v = String(((p.extra || {})[q.id]) || '').trim().slice(0, 300); if (v) extra[q.id] = v; });
       const kosongWajib = qList.find(q => !extra[q.id]);
       if (kosongWajib) return { ok: false, error: '“' + kosongWajib.label + '” wajib diisi.' };
+      if (m.ditutup) return { ok: false, error: 'Event ini sudah selesai dilaksanakan; pendaftaran ditutup.' };
       if (m.registration === 'panitia') return { ok: false, error: 'Pendaftaran event ini dilakukan oleh panitia.' };
       const nama = String(p.name || '').trim();
       if (!nama) return { ok: false, error: 'Nama lengkap wajib diisi.' };
