@@ -219,11 +219,16 @@
 
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,248px),1fr));gap:min(3vw,20px)">
           <sc-for list="{{ katalog }}" as="w" hint-placeholder-count="3">
-            <div style="background:#FFF;border-radius:28px;overflow:hidden;box-shadow:0 14px 34px -24px rgba(139,79,40,.55);display:flex;flex-direction:column">
+            <div style="{{ w.kartuStyle }}">
+              <div style="position:relative">
               <button onClick="{{ w.open }}" style="{{ w.coverStyle }}">
                 <span style="{{ w.badgeStyle }}">{{ w.format }}</span>
                 <span style="font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.9">{{ w.kategori }}</span>
               </button>
+              <sc-if value="{{ w.selesai }}" hint-placeholder-val="{{ false }}">
+                <span style="position:absolute;bottom:12px;left:16px;background:#2A2320;color:#FFF;border-radius:100px;padding:6px 12px;font-size:11.5px;font-weight:700;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none">✓ SELESAI DILAKSANAKAN</span>
+              </sc-if>
+              </div>
               <div style="padding:20px;display:flex;flex-direction:column;gap:13px;flex:1">
                 <!-- Judul dibatasi dua baris (selengkapnya di tooltip & halaman profil) supaya kartu sejajar. -->
                 <h3 onClick="{{ w.open }}" title="{{ w.title }}" style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:17.5px;line-height:1.3;margin:0;font-weight:700;color:#3B3238;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.6em;cursor:pointer;overflow-wrap:anywhere">{{ w.title }}</h3>
@@ -247,7 +252,7 @@
                     <sc-if value="{{ w.diskonOn }}" hint-placeholder-val="{{ false }}">
                       <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><s style="font-size:12px;color:#9B8F96">{{ w.hargaAsli }}</s><span style="font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#2C4D18;background:#EEF5E9;border-radius:100px;padding:2px 8px;white-space:nowrap">{{ w.diskonBadge }}</span></span>
                     </sc-if>
-                    <span style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:16px;font-weight:700;color:#B31F24;white-space:nowrap">{{ w.harga }}</span>
+                    <span style="{{ w.hargaStyle }}">{{ w.harga }}</span>
                   </span>
                   <button onClick="{{ w.open }}" style="background:#FFF7EE;border:1px solid #EAD9C6;color:#4A3F46;border-radius:100px;padding:10px 17px;font-size:13px;font-weight:700;white-space:nowrap;flex:none" style-hover="background:#FDECEC;border-color:#F0C9CC">Lihat Profil</button>
                 </div>
@@ -458,6 +463,9 @@
                 <span style="background:#EFEAE6;color:#4A3F46;border-radius:100px;padding:5px 13px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">{{ profilKategori }}</span>
               </sc-if>
               <span style="background:#FFF;border:1px solid #EAD9C6;color:#4A3F46;border-radius:100px;padding:5px 13px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Terverifikasi</span>
+              <sc-if value="{{ profilSelesai }}" hint-placeholder-val="{{ false }}">
+                <span style="background:#2A2320;color:#FFF;border-radius:100px;padding:5px 13px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">✓ Selesai dilaksanakan</span>
+              </sc-if>
             </div>
             <h1 style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:clamp(26px,4vw,44px);line-height:1.1;letter-spacing:-.025em;margin:0 0 16px;font-weight:700;color:#3B3238;text-wrap:balance">{{ profilTitle }}</h1>
             <div style="display:flex;gap:11px;align-items:center;margin-bottom:16px">
@@ -8916,9 +8924,14 @@ class Component extends DCLogic {
     v.katalogKosongNote = terbit.length
       ? 'Tidak ada event yang cocok dengan pencarian atau filter ini.'
       : 'Belum ada event yang dibuka. Panitia sedang menyiapkannya.';
+    /* Event yang sudah selesai tetap tampil, tetapi di urutan akhir. */
+    hasil.sort((a, b) => (a.ditutup ? 1 : 0) - (b.ditutup ? 1 : 0));
     v.katalog = hasil.map(m => {
       const w = fmtOf(m);
+      const usai = !!m.ditutup;
       return {
+        selesai: usai,
+        kartuStyle: { background: '#FFF', borderRadius: '28px', overflow: 'hidden', boxShadow: '0 14px 34px -24px rgba(139,79,40,.55)', display: 'flex', flexDirection: 'column', position: 'relative', opacity: usai ? 0.92 : 1 },
         title: m.title, partner: m.partnerName || 'Penyelenggara', inisial: this.inisial(m.partnerName || m.title),
         format: this.FORMATS[m.format || 'online'], badgeStyle: badge(m),
         logoStyle: this.logoKotak(m.partnerLogo, 26, 78),
@@ -8931,16 +8944,17 @@ class Component extends DCLogic {
         tanggal: String(m.dateLabel || '').trim() || 'Jadwal menyusul',
         lokasi: lokasiOf(m), harga: this.hargaLabel(m.price, m),
         diskonOn: this.diskonInfo(m).on, hargaAsli: this.diskonInfo(m).asli, diskonBadge: this.diskonInfo(m).badge,
-        pendaftar: this.kuotaInfo(m).penuh ? 'Sudah penuh' : this.pendaftarLabel(m), hasPendaftar: this.kuotaInfo(m).penuh || !!this.pendaftarLabel(m),
-        pendaftarBar: (() => { const kq = this.kuotaInfo(m); return { height: '100%', borderRadius: '100px', background: kq.penuh ? '#7A6F76' : '#B31F24',
+        pendaftar: usai ? 'Pendaftaran ditutup' : this.kuotaInfo(m).penuh ? 'Sudah penuh' : this.pendaftarLabel(m), hasPendaftar: usai || this.kuotaInfo(m).penuh || !!this.pendaftarLabel(m),
+        pendaftarBar: (() => { const kq = this.kuotaInfo(m); return { height: '100%', borderRadius: '100px', background: usai || kq.penuh ? '#7A6F76' : '#B31F24',
           width: (kq.total ? Math.min(100, Math.round(kq.isi / kq.total * 100)) : Math.min(100, 8 + kq.isi)) + '%' }; })(),
         /* Flyer (16:9) menjadi sampul kartu; tanpa flyer, warna format seperti biasa. */
         coverStyle: Object.assign(
           { color: '#FFF7EE', border: 'none', padding: '18px 20px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', cursor: 'pointer', font: 'inherit', width: '100%' },
           m.flyer
-            ? { aspectRatio: '16 / 9', height: 'auto', backgroundColor: '#3B3238', backgroundImage: 'linear-gradient(180deg,rgba(27,23,20,.55) 0%,rgba(27,23,20,0) 42%),url("' + m.flyer + '")', backgroundSize: 'cover', backgroundPosition: 'center', textShadow: '0 1px 6px rgba(0,0,0,.45)' }
-            : { background: w.cover, height: '112px' }
+            ? { aspectRatio: '16 / 9', height: 'auto', filter: usai ? 'grayscale(.85)' : 'none', backgroundColor: '#3B3238', backgroundImage: 'linear-gradient(180deg,rgba(27,23,20,.55) 0%,rgba(27,23,20,0) 42%),url("' + m.flyer + '")', backgroundSize: 'cover', backgroundPosition: 'center', textShadow: '0 1px 6px rgba(0,0,0,.45)' }
+            : { background: w.cover, height: '112px', filter: usai ? 'grayscale(.85)' : 'none' }
         ),
+        hargaStyle: { fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif", fontSize: '16px', fontWeight: 700, color: usai ? '#9B8F96' : '#B31F24', whiteSpace: 'nowrap' },
         open: () => bukaProfil(m.id)
       };
     });
@@ -9043,8 +9057,10 @@ class Component extends DCLogic {
         { label: 'Batas daftar', value: String(m.batasDaftar || '').trim() || 'Selama kuota tersedia' }
       ]).concat(this.pendaftarLabel(m) ? [{ label: 'Pendaftar', value: this.pendaftarLabel(m) }] : []);
       const kq = this.kuotaInfo(m);
-      const bolehDaftarProfil = (m.registration || 'panitia') !== 'panitia' && !kq.penuh;
-      v.profilDaftarLabel = kq.penuh ? 'Sudah Penuh' : bolehDaftarProfil ? (m.donasi ? 'Daftar & Donasi' : m.price > 0 ? 'Daftar & Bayar' : 'Daftar Sekarang') : 'Pendaftaran lewat panitia';
+      const usaiP = !!m.ditutup;
+      const bolehDaftarProfil = !usaiP && (m.registration || 'panitia') !== 'panitia' && !kq.penuh;
+      v.profilSelesai = usaiP;
+      v.profilDaftarLabel = usaiP ? '✓ Event Telah Selesai' : kq.penuh ? 'Sudah Penuh' : bolehDaftarProfil ? (m.donasi ? 'Daftar & Donasi' : m.price > 0 ? 'Daftar & Bayar' : 'Daftar Sekarang') : 'Pendaftaran lewat panitia';
       v.profilHybridSeats = kq.hybrid && (kq.qOn || kq.qOff);
       v.profilSeats = [
         kq.qOff ? { label: 'Luring (tatap muka)', value: kq.penuhOff ? 'Penuh' : 'Sisa ' + kq.sisaOff + ' dari ' + kq.qOff, style: { fontSize: '13px', fontWeight: 700, color: kq.penuhOff ? '#8C8078' : '#2C4D18' } } : null,
@@ -9055,7 +9071,7 @@ class Component extends DCLogic {
         border: 'none', borderRadius: '100px', padding: '15px', fontSize: '14.5px', fontWeight: 700,
         cursor: bolehDaftarProfil ? 'pointer' : 'default'
       };
-      v.profilDaftarNote = bolehDaftarProfil
+      v.profilDaftarNote = usaiP ? 'Event ini sudah selesai dilaksanakan dan pendaftaran ditutup. Peserta yang terdaftar tetap bisa masuk untuk membuka bahan dan mengunduh sertifikat.' : bolehDaftarProfil
         ? (kq.penuh ? 'Kuota peserta sudah terpenuhi. Pantau terus — kursi bisa dibuka lagi bila ada yang batal.' : m.donasi ? 'Anda bebas menentukan nominal donasi di halaman berikutnya.' + (m.donasiOpsional ? ' Boleh juga mendaftar tanpa donasi.' : '') : m.price > 0 ? 'Pendaftaran dan pembayaran diproses di halaman berikutnya. Kode peserta aktif setelah pembayaran diterima.' : 'Kode peserta terbit seketika setelah pendaftaran.')
         : 'Hubungi penyelenggara untuk didaftarkan; kode peserta dibagikan panitia.';
       v.profilDaftar = () => { if (bolehDaftarProfil) this.setState({ role: 'register', regErr: '', regCode: '', regJalur: '' }); };
@@ -10879,6 +10895,8 @@ class Component extends DCLogic {
         toggleUnggulan: () => simpanMeta(list => list.forEach(x => { x.unggulan = x.id === m.id ? !m.unggulan : false; })),
         pubLabel: m.published ? 'Tarik dari daftar' : 'Terbitkan',
         togglePub: () => ubah('published', !m.published),
+        /* terbit | selesai | draf — "selesai": tetap tampil di etalase dengan tanda selesai, pendaftaran ditutup. */
+        setStatus: s => simpanMeta(list => { const x = list.find(y => y.id === m.id); if (x) { x.published = s !== 'draf'; x.ditutup = s === 'selesai'; } }),
         manage: () => this.pilihWs(m.id),
         /* Dari daftar ringkas: buka isian event ini saja, atau langsung ke panel sesinya. */
         editFokus: () => { if (m.id !== st.wsId) this.pilihWs(m.id, 'admin'); this.setState(x => ({ tab: 'workshops', wsFokus: m.id, wsOpen: Object.assign({}, x.wsOpen, { [m.id]: true }) })); window.scrollTo({ top: 0 }); },
@@ -12788,20 +12806,24 @@ class Component extends DCLogic {
       const harga = (Number(m.price) || 0) > 0 ? 'Rp' + Number(m.price).toLocaleString('id-ID') : 'Gratis';
       /* Status penerbitan: terbitkan, jadikan draf, atau tarik dari etalase. Admin lembaga mengajukannya ke super admin. */
       const pilStyle = onx => ({ border: '1px solid ' + (onx ? '#A5121C' : '#E6DCD0'), background: onx ? '#A5121C' : '#FFF', color: onx ? '#FFF' : '#5C534B', borderRadius: '100px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' });
+      const stNow = !m.published ? 'draf' : m.ditutup ? 'selesai' : 'terbit';
       const statusFields = row.canEdit !== false
         ? [{ label: 'Status', isText: false, isArea: false, isNote: false, isSelect: true, wrap: { display: 'grid', gap: '6px', gridColumn: '1 / -1' },
             opts: [
-              { label: m.published ? '● Terbit di etalase' : 'Terbitkan di etalase', go: () => { if (!m.published && row.togglePub) row.togglePub(); }, style: pilStyle(!!m.published) },
-              { label: m.published ? 'Tarik jadi draf' : '○ Draf', go: () => { if (m.published && row.togglePub) row.togglePub(); }, style: pilStyle(!m.published) }
+              { label: stNow === 'terbit' ? '● Terbit · pendaftaran dibuka' : 'Terbitkan · buka pendaftaran', go: () => row.setStatus && row.setStatus('terbit'), style: pilStyle(stNow === 'terbit') },
+              { label: stNow === 'selesai' ? '✓ Selesai · ditutup' : 'Tandai selesai / ditutup', go: () => row.setStatus && row.setStatus('selesai'), style: pilStyle(stNow === 'selesai') },
+              { label: stNow === 'draf' ? '○ Draf' : 'Tarik jadi draf', go: () => row.setStatus && row.setStatus('draf'), style: pilStyle(stNow === 'draf') }
             ] },
-           NOTE('Keterangan', m.published
-             ? 'Event tampil di etalase dan bisa didaftari. Pilih “Tarik jadi draf” untuk menyembunyikannya — data peserta dan sesi tetap aman.'
-             : 'Event masih draf: belum tampil di etalase. Lengkapi profil, jadwal, dan biaya, lalu pilih “Terbitkan di etalase”.')]
-        : [NOTE('Status', m.published ? 'Terbit di etalase' : 'Draf — belum tampil di etalase'),
+           NOTE('Keterangan', stNow === 'terbit'
+             ? 'Event tampil di etalase dan bisa didaftari. Bila acara sudah usai, pilih “Tandai selesai / ditutup”.'
+             : stNow === 'selesai'
+             ? 'Event tetap tampil di etalase dengan tanda “Selesai dilaksanakan”, ditaruh di urutan akhir, dan pendaftaran ditutup. Peserta lama tetap bisa masuk dasbor dan mengunduh sertifikat.'
+             : 'Event masih draf: belum tampil di etalase. Lengkapi profil, jadwal, dan biaya, lalu pilih “Terbitkan”.')]
+        : [NOTE('Status', stNow === 'terbit' ? 'Terbit di etalase' : stNow === 'selesai' ? 'Selesai — tampil di etalase, pendaftaran ditutup' : 'Draf — belum tampil di etalase'),
            { label: 'Ajukan ke super admin', isText: false, isArea: false, isNote: false, isSelect: true, wrap: { display: 'grid', gap: '6px', gridColumn: '1 / -1' },
              opts: [{ label: m.published ? 'Ajukan tarik dari etalase' : 'Ajukan terbit di etalase', go: () => row.reqPub && row.reqPub(), style: pilStyle(false) }] }];
       const SEC = [
-        ['status', m.published ? '●' : '○', 'Status penerbitan', m.published ? 'Terbit · tampil di etalase' : 'Draf · belum tampil di etalase', statusFields],
+        ['status', stNow === 'terbit' ? '●' : stNow === 'selesai' ? '✓' : '○', 'Status penerbitan', stNow === 'terbit' ? 'Terbit · tampil di etalase' : stNow === 'selesai' ? 'Selesai · tampil di etalase, pendaftaran ditutup' : 'Draf · belum tampil di etalase', statusFields],
         ['profil', '◧', 'Profil event', [m.title, m.kategori].filter(Boolean).join(' · ') || 'Judul, ringkasan, deskripsi',
           [F('Nama event', 'title', row.onTitle, null, '', true), F('Kategori', 'kategori', row.onKategori), SEL('Jenis', 'jenis', row.onJenis, [['workshop', 'Workshop'], ['seminar', 'Seminar'], ['webinar', 'Webinar'], ['diskusi', 'Diskusi'], ['rangkaian', 'Rangkaian']]), F('Ringkasan', 'ringkasan', row.onRingkasan, 'area'), F('Deskripsi', 'deskripsi', row.onDeskripsi, 'area')]],
         ['jadwal', '◷', 'Jadwal & lokasi', [m.dateLabel, m.place, m.placeOnline].filter(x => String(x || '').trim()).join(' · ') || 'Tanggal, format, lokasi',
