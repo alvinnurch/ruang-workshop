@@ -12258,8 +12258,14 @@ class Component extends DCLogic {
       const tautan = asal + '/' + (mw.id ? this.slugWs(mw) : '');
       const bawaan = 'Assalamualaikum {nama},\n\nTerima kasih telah mendaftar {event}. Kode peserta Anda: *{kode}*\nMasuk di: {tautan}\n\nSampai jumpa!';
       const teks = st.waText != null ? st.waText : bawaan;
-      const kirimKey = 'ruang_wa_sent_' + (st.wsId || '');
+      /* Kunci baru (v2): tanda lama sempat ditandai "terkirim" semua sekaligus saat kiriman otomatis dimulai,
+         sehingga sisa peserta yang belum terkirim tampak sudah. Kini tanda kiriman otomatis datang dari server. */
+      const kirimKey = 'ruang_wa_sent2_' + (st.wsId || '');
       let terkirim = {}; try { terkirim = JSON.parse(localStorage.getItem(kirimKey) || '{}'); } catch (e) {}
+      /* Kiriman otomatis dicatat server per peserta (waSentAt) — hanya yang benar-benar terkirim.
+         "Ulangi tanda terkirim" menyimpan waktu reset; catatan server yang lebih lama diabaikan. */
+      let resetAt = 0; try { resetAt = Number(localStorage.getItem(kirimKey + '_reset') || 0); } catch (e) {}
+      (db.participants || []).forEach(p => { const w = p.waSentAt ? Date.parse(p.waSentAt) : 0; if (w && w > resetAt && !terkirim[p.id]) terkirim[p.id] = w; });
       const no = h => { let d = String(h || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d.length >= 10 ? d : ''; };
       const live = db.sessions.find(x => x.id === db.activeSessionId);
       const hadir = (live && ((db.responses || {})[live.id] || {}).checkins) || {};
@@ -12292,7 +12298,7 @@ class Component extends DCLogic {
         const ok = () => { this.setState({ waCopied: true }); clearTimeout(this._waT); this._waT = setTimeout(() => this.setState({ waCopied: false }), 2000); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ok); else ok();
       };
-      v.waReset = () => { try { localStorage.removeItem(kirimKey); } catch (e) {} this._waQ = null; this.forceUpdate(); };
+      v.waReset = () => { try { localStorage.removeItem(kirimKey); localStorage.setItem(kirimKey + '_reset', String(Date.now())); } catch (e) {} this._waQ = null; this.forceUpdate(); };
       /* Antrean: tiap klik membuka satu chat (peramban hanya mengizinkan buka tab dari klik), lalu jeda acak. */
       const jeda = Number(st.waJeda || 30), batas = Number(st.waBatas || 40);
       v.waJeda = String(jeda); v.waBatas = String(batas);
@@ -12354,13 +12360,21 @@ class Component extends DCLogic {
       v.waAutoSendStyle = { background: target.length ? '#25D366' : '#CFE3D5', color: target.length ? '#FFF' : '#4E6B57', border: 'none', borderRadius: '9px', padding: '10px 15px', fontSize: '13px', fontWeight: 700, cursor: target.length ? 'pointer' : 'default' };
       v.waAutoSend = () => {
         if (!target.length) return;
-        if (!window.confirm('Kirim otomatis ke ' + target.length + ' peserta?\n\nJeda ' + jeda + '–' + (jeda * 2) + ' detik antarpesan, maksimal 40 per jam. Perkiraan selesai ±' + Math.ceil(target.length * jeda * 1.5 / 60) + ' menit.')) return;
-        this.apiPost({ action: 'waSend', password: this._pw || '', user: this._user || '', ids: target.map(p => p.id), text: teks, origin: location.origin, jedaMin: jeda, jedaMax: jeda * 2, perJam: 40 })
-          .then(o => { if (o && o.ok) { target.forEach(p => { terkirim[p.id] = Date.now(); }); try { localStorage.setItem(kirimKey, JSON.stringify(terkirim)); } catch (e) {} } });
+        const jam = Math.max(1, Math.ceil(target.length / batas));
+        if (!window.confirm('Kirim otomatis ke ' + target.length + ' peserta?\n\nJeda ' + jeda + '–' + (jeda * 2) + ' detik antarpesan, maksimal ' + batas + ' pesan per jam.' + (target.length > batas ? '\nSetelah ' + batas + ' pesan, kiriman berhenti sejenak dan lanjut sendiri di jam berikutnya (±' + jam + ' jam total). Biarkan saja — tidak perlu ditekan ulang.' : ' Perkiraan selesai ±' + Math.ceil(target.length * jeda * 1.5 / 60) + ' menit.'))) return;
+        /* Tanda "terkirim" kini datang dari server per pesan yang benar-benar terkirim, bukan ditandai semua di awal. */
+        this.apiPost({ action: 'waSend', password: this._pw || '', user: this._user || '', ids: target.map(p => p.id), text: teks, origin: location.origin, jedaMin: jeda, jedaMax: jeda * 2, perJam: batas })
+          .then(o => { if (o && o.ok) this.setState({ waAuto: Object.assign({}, this.state.waAuto, { job: { total: (o.data && o.data.total) || target.length, sent: 0, failed: 0, done: false } }) }); });
       };
       v.waAutoHasJob = !!job;
       v.waAutoBarStyle = { height: '100%', width: (job && job.total ? Math.round((job.sent + job.failed) / job.total * 100) : 0) + '%', background: '#25D366', transition: 'width .4s' };
-      v.waAutoJobNote = job ? (job.sent + ' terkirim · ' + job.failed + ' gagal · dari ' + job.total + (jalan && job.next ? ' · berikutnya ±' + Math.max(0, Math.round((job.next - Date.now()) / 1000)) + ' dtk' : job.done ? ' · selesai' : '')) : '';
+      const sisaWaktu = ms => { const d = Math.max(0, Math.round(ms / 1000)); return d >= 90 ? '±' + Math.ceil(d / 60) + ' menit' : '±' + d + ' dtk'; };
+      const pukul = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
+      v.waAutoJobNote = job ? (job.sent + ' terkirim · ' + job.failed + ' gagal · dari ' + job.total + (
+        jalan && job.tunggu === 'batas' && job.next ? ' · ⏸ batas ' + (job.perJam || batas) + ' pesan/jam tercapai — lanjut otomatis pukul ' + pukul(job.next) + ' WIB (' + sisaWaktu(job.next - Date.now()) + '). Biarkan saja.'
+        : jalan && job.tunggu === 'koneksi' ? ' · ⏸ koneksi WhatsApp terputus — kiriman lanjut begitu nomor tersambung lagi (pindai QR bila diminta).'
+        : jalan && job.next ? ' · berikutnya ' + sisaWaktu(job.next - Date.now())
+        : job.done ? (job.sent + job.failed < job.total ? ' · berhenti — sisa ' + (job.total - job.sent - job.failed) + ' peserta bisa dikirim lagi' : ' · selesai') : '')) : '';
       v.waAutoLog = (wa.log || []).map(l => new Date(l.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' — ' + l.t);
       v.waAutoHasLog = v.waAutoLog.length > 0;
       v.waNext = () => {
