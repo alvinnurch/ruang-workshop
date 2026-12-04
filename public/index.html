@@ -4763,10 +4763,19 @@
                 <sc-if value="{{ waAutoRunning }}" hint-placeholder-val="{{ false }}">
                   <button onClick="{{ waAutoStop }}" style="background:#FFF;border:1px solid #F0C9CC;color:#A5121C;border-radius:9px;padding:10px 15px;font-size:13px;font-weight:700;cursor:pointer">Hentikan kiriman</button>
                 </sc-if>
+                <sc-if value="{{ waAutoCanReset }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ waResetSesi }}" title="Hapus sesi lama di server lalu minta QR baru" style="background:#FFF;border:1px solid #25D366;color:#14532D;border-radius:9px;padding:10px 15px;font-size:13px;font-weight:700;cursor:pointer">↻ Ulangi dari awal</button>
+                </sc-if>
                 <sc-if value="{{ waAutoLinked }}" hint-placeholder-val="{{ false }}">
                   <button onClick="{{ waLogout }}" style="background:none;border:none;color:#7A6F66;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer">Putuskan nomor</button>
                 </sc-if>
               </div>
+              <sc-if value="{{ waAutoHasErr }}" hint-placeholder-val="{{ false }}">
+                <div style="background:#FDECEC;border:1px solid #F0C9CC;color:#7A1A1F;border-radius:9px;padding:10px 12px;font-size:12.5px;line-height:1.55;text-wrap:pretty">{{ waAutoErr }}</div>
+              </sc-if>
+              <sc-if value="{{ waAutoLama }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:12.5px;color:#5C534B;line-height:1.55">Masih menyambung ke WhatsApp… Bila lebih dari satu menit QR belum muncul, tekan <b>Ulangi dari awal</b>.</div>
+              </sc-if>
               <sc-if value="{{ waAutoHasJob }}" hint-placeholder-val="{{ false }}">
                 <div>
                   <div style="height:8px;background:#DCEFE2;border-radius:100px;overflow:hidden"><div style="{{ waAutoBarStyle }}"></div></div>
@@ -12300,7 +12309,7 @@ class Component extends DCLogic {
       const stt = wa.status || (this.api() ? 'memuat' : 'pratinjau');
       const job = wa.job;
       const jalan = !!(job && !job.done);
-      v.waAutoBadge = { 'tersambung': 'Tersambung · +' + (wa.me || ''), 'pindai-qr': 'Menunggu pindai QR', 'menyambung': 'Menyambung…', 'mati': 'Belum tersambung', 'belum-dipasang': 'Modul belum dipasang', 'galat': 'Galat', 'memuat': 'Memuat…', 'pratinjau': 'Hanya di server' }[stt] || stt;
+      v.waAutoBadge = { 'tersambung': 'Tersambung · +' + (wa.me || ''), 'pindai-qr': 'Menunggu pindai QR', 'menyambung': 'Menyambung…', 'mati': 'Belum tersambung', 'belum-dipasang': 'Modul belum dipasang', 'galat': 'Gagal tersambung', 'memuat': 'Memuat…', 'pratinjau': 'Hanya di server' }[stt] || stt;
       v.waAutoBadgeStyle = { fontSize: '11.5px', fontWeight: 700, padding: '5px 11px', borderRadius: '100px', whiteSpace: 'nowrap', background: stt === 'tersambung' ? '#25D366' : '#F1EBE3', color: stt === 'tersambung' ? '#FFF' : '#5C534B' };
       v.waAutoNote = stt === 'belum-dipasang'
         ? 'Pasang modulnya sekali di server (lihat PANDUAN-FITUR.md, bagian WhatsApp otomatis), lalu muat ulang halaman ini.'
@@ -12313,6 +12322,12 @@ class Component extends DCLogic {
       v.waAutoReady = stt === 'tersambung' && !jalan;
       v.waAutoRunning = jalan;
       v.waAutoLinked = stt === 'tersambung' || stt === 'pindai-qr';
+      /* Jalan keluar bila macet di "Menyambung…" atau galat: hapus sesi lama, minta QR baru. */
+      v.waAutoCanReset = this.api() && (stt === 'menyambung' || stt === 'galat' || stt === 'pindai-qr');
+      v.waAutoErr = String(wa.error || '');
+      v.waAutoHasErr = !!v.waAutoErr && stt !== 'tersambung';
+      v.waAutoLama = stt === 'menyambung' && !v.waAutoHasErr;
+      v.waResetSesi = () => this.apiPost({ action: 'waReset', password: this._pw || '', user: this._user || '' }).then(o => { if (o && o.ok) this.setState({ waAuto: o.data }); else if (o && o.error) this.setState({ waAuto: Object.assign({}, this.state.waAuto, { error: o.error }) }); });
       v.waConnect = () => this.apiPost({ action: 'waConnect', password: this._pw || '', user: this._user || '' }).then(o => { if (o && o.ok) this.setState({ waAuto: o.data }); });
       v.waLogout = () => { if (window.confirm('Putuskan nomor pengirim dari Ruang?')) this.apiPost({ action: 'waLogout', password: this._pw || '', user: this._user || '' }).then(o => { if (o && o.ok) this.setState({ waAuto: o.data }); }); };
       v.waAutoStop = () => this.apiPost({ action: 'waStop', password: this._pw || '', user: this._user || '' });
