@@ -1290,9 +1290,15 @@ function handleAction(p) {
     }
     case 'waConnect': {
       if (!siapa || !(siapa.superadmin || BOLEH_SUSUN_WS[siapa.role])) return { ok: false, error: 'Hanya admin event yang boleh menyambungkan nomor.' };
-      if (!WA || !WA.tersedia()) return { ok: false, error: 'Modul WhatsApp belum dipasang di server. Jalankan: npm install @whiskeysockets/baileys@6 pino' };
+      if (!WA || !WA.tersedia()) return { ok: false, error: 'Modul WhatsApp belum dipasang di server. Jalankan: npm install @whiskeysockets/baileys@6.7.24 pino' };
       WA.mulai(process.env.WA_AUTH_DIR || path.join(path.dirname(DATA_FILE), 'wa-auth'));
       return { ok: true, data: WA.ringkas() };
+    }
+    case 'waReset': {
+      if (!siapa || !(siapa.superadmin || BOLEH_SUSUN_WS[siapa.role])) return { ok: false, error: 'Hanya admin event yang boleh menyambungkan nomor.' };
+      if (!WA || !WA.tersedia()) return { ok: false, error: 'Modul WhatsApp belum dipasang di server. Jalankan: npm install @whiskeysockets/baileys@6.7.24 pino' };
+      const dirWa = process.env.WA_AUTH_DIR || path.join(path.dirname(DATA_FILE), 'wa-auth');
+      return Promise.resolve(WA.ulang ? WA.ulang(dirWa) : WA.keluar().then(() => WA.mulai(dirWa))).then(() => ({ ok: true, data: WA.ringkas() }));
     }
     case 'waLogout': {
       if (!siapa || !(siapa.superadmin || BOLEH_SUSUN_WS[siapa.role])) return { ok: false, error: 'Tidak diizinkan.' };
@@ -2567,7 +2573,7 @@ server.listen(PORT, () => {
   console.log('┌───────────────────────────────────────────────');
   console.log('│ Platform Workshop Terintegrasi');
   console.log('│ Berjalan di   : http://localhost:' + PORT);
-  console.log('│ WhatsApp      : ' + (WA && WA.tersedia() ? 'modul terpasang — sambungkan dari dasbor' : 'nonaktif (npm install @whiskeysockets/baileys@6 pino)'));
+  console.log('│ WhatsApp      : ' + (WA && WA.tersedia() ? 'modul terpasang — sambungkan dari dasbor' : 'nonaktif (npm install @whiskeysockets/baileys@6.7.24 pino)'));
   console.log('│ Data          : ' + DATA_FILE + '  (' + store.meta.length + ' workshop)');
   console.log('│ Midtrans      : ' + (MIDTRANS_KEY ? 'aktif (' + (MIDTRANS_PROD ? 'produksi' : 'sandbox') + ')' : 'nonaktif'));
   console.log('│ Pembayaran    : ' + penyedia());

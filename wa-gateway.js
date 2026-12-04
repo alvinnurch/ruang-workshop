@@ -1,6 +1,7 @@
 /* Pengirim WhatsApp otomatis (tidak resmi, lewat WhatsApp Web / Baileys).
    Opsional: bila paket belum dipasang, server tetap jalan dan fitur ini nonaktif.
-   Pasang sekali di server:  npm install @whiskeysockets/baileys@6 pino
+   Pasang sekali di server:  npm install @whiskeysockets/baileys@6.7.24 pino
+   (Jangan versi 7: versi itu modul ESM dan tidak bisa dimuat server ini.)
    Sesi login disimpan di folder WA_AUTH_DIR (bawaan: data/wa-auth). */
 const path = require('path');
 const fs = require('fs');
@@ -22,36 +23,69 @@ function nomor(h) {
   return d.length >= 10 && d.length <= 15 ? d : '';
 }
 
+/* Catatan perbaikan: Baileys lama terus menutup koneksi (mis. kode 405) bila versi WhatsApp Web
+   bawaannya sudah usang, sehingga QR tak pernah muncul dan status macet di "Menyambung…".
+   Sekarang: versi WhatsApp Web terbaru diambil dulu, setiap penutupan dicatat beserta kodenya,
+   dan setelah beberapa kali gagal tanpa QR proses berhenti dengan pesan galat (bukan berputar terus). */
+const KODE = { 401: 'nomor keluar dari perangkat tertaut', 403: 'ditolak WhatsApp', 405: 'versi WhatsApp Web usang / sesi rusak', 408: 'waktu habis / jaringan putus', 411: 'sesi tidak cocok', 428: 'koneksi ditutup', 440: 'sesi dipakai di tempat lain', 500: 'sesi rusak', 503: 'layanan WhatsApp tidak tersedia', 515: 'perlu memulai ulang' };
+let gagal = 0, pengawas = null, versiWa = null;
+
+function hapusSesi() { try { if (authDir) fs.rmSync(authDir, { recursive: true, force: true }); } catch (e) {} }
+function tutupSock() { try { if (sock) { sock.ev.removeAllListeners('connection.update'); sock.end(undefined); } } catch (e) {} sock = null; }
+
+async function ambilVersi() {
+  if (versiWa) return versiWa;
+  const batas = new Promise(r => setTimeout(() => r(null), 8000));
+  const coba = async f => { try { const v = await Promise.race([f(), batas]); return v && Array.isArray(v.version) ? v.version : null; } catch (e) { return null; } };
+  versiWa = (B.fetchLatestWaWebVersion && await coba(() => B.fetchLatestWaWebVersion({}))) ||
+            (B.fetchLatestBaileysVersion && await coba(() => B.fetchLatestBaileysVersion())) || null;
+  if (versiWa) catat('Versi WhatsApp Web: ' + versiWa.join('.'));
+  return versiWa;
+}
+
 async function mulai(dir) {
   if (!B || starting || (sock && state.status === 'tersambung')) return;
   starting = true; authDir = dir || authDir;
   try {
     fs.mkdirSync(authDir, { recursive: true });
+    tutupSock();
     const { state: auth, saveCreds } = await B.useMultiFileAuthState(authDir);
     let pino = null; try { pino = require('pino')({ level: 'silent' }); } catch (e) {}
     const make = B.default || B.makeWASocket;
-    sock = make({ auth, printQRInTerminal: false, logger: pino || undefined, browser: ['Ruang islami.co', 'Chrome', '1.0'], syncFullHistory: false, markOnlineOnConnect: false });
+    const version = await ambilVersi();
+    const opsi = { auth, printQRInTerminal: false, logger: pino || undefined, browser: (B.Browsers && B.Browsers.ubuntu) ? B.Browsers.ubuntu('Chrome') : ['Ruang islami.co', 'Chrome', '1.0'], syncFullHistory: false, markOnlineOnConnect: false, connectTimeoutMs: 30000 };
+    if (version) opsi.version = version;
+    const s = sock = make(opsi);
     state.status = 'menyambung'; state.error = '';
-    sock.ev.on('creds.update', saveCreds);
-    sock.ev.on('connection.update', u => {
-      if (u.qr) { state.qr = u.qr; state.status = 'pindai-qr'; }
+    const terdaftar = !!(auth.creds && auth.creds.registered);
+    clearTimeout(pengawas);
+    /* Pengawas: bila 45 detik tanpa QR dan tanpa tersambung, anggap gagal. */
+    pengawas = setTimeout(() => {
+      if (sock === s && state.status === 'menyambung') { catat('Tidak ada QR dalam 45 detik.'); tutupSock(); gagalSekali(null, terdaftar); }
+    }, 45000);
+    s.ev.on('creds.update', saveCreds);
+    s.ev.on('connection.update', u => {
+      if (sock !== s) return;
+      if (u.qr) { state.qr = u.qr; state.status = 'pindai-qr'; state.error = ''; gagal = 0; clearTimeout(pengawas); }
       if (u.connection === 'open') {
-        state.status = 'tersambung'; state.qr = '';
-        state.me = String((sock.user && sock.user.id) || '').split(':')[0].split('@')[0];
+        clearTimeout(pengawas); gagal = 0;
+        state.status = 'tersambung'; state.qr = ''; state.error = '';
+        state.me = String((s.user && s.user.id) || '').split(':')[0].split('@')[0];
         catat('Tersambung sebagai +' + state.me);
       }
       if (u.connection === 'close') {
-        const code = u.lastDisconnect && u.lastDisconnect.error && u.lastDisconnect.error.output && u.lastDisconnect.error.output.statusCode;
-        const keluar = B.DisconnectReason && code === B.DisconnectReason.loggedOut;
+        clearTimeout(pengawas);
+        const err = u.lastDisconnect && u.lastDisconnect.error;
+        const code = err && err.output && err.output.statusCode;
         sock = null; state.qr = '';
-        if (keluar) {
-          state.status = 'mati'; state.me = '';
-          try { fs.rmSync(authDir, { recursive: true, force: true }); } catch (e) {}
+        catat('Koneksi ditutup' + (code ? ' (kode ' + code + (KODE[code] ? ': ' + KODE[code] : '') + ')' : '') + (err && err.message ? ' — ' + err.message : ''));
+        if (code === 401) {
+          state.status = 'mati'; state.me = ''; hapusSesi(); gagal = 0;
           catat('Nomor keluar dari perangkat tertaut. Pindai QR lagi untuk menyambung.');
-        } else {
-          state.status = 'menyambung';
-          setTimeout(() => mulai(authDir), 4000);
+          return;
         }
+        if (code === 515) { state.status = 'menyambung'; setTimeout(() => mulai(authDir), 1000); return; } /* normal setelah QR dipindai */
+        gagalSekali(code, terdaftar);
       }
     });
   } catch (e) {
@@ -59,10 +93,37 @@ async function mulai(dir) {
   } finally { starting = false; }
 }
 
+function gagalSekali(code, terdaftar) {
+  gagal++;
+  /* Sesi setengah jadi (belum pernah tersambung) yang rusak: hapus supaya QR baru bisa muncul. */
+  if (!terdaftar && (code === 405 || code === 403 || code === 500 || code === 411)) { hapusSesi(); versiWa = null; }
+  if (gagal >= 4) {
+    state.status = 'galat'; state.me = '';
+    state.error = 'Tidak bisa tersambung ke WhatsApp' + (code ? ' (kode ' + code + (KODE[code] ? ': ' + KODE[code] : '') + ')' : '') +
+      '. Tekan "Ulangi dari awal". Bila tetap gagal, perbarui modul di server: npm install @whiskeysockets/baileys@6.7.24 pino, lalu restart layanan.';
+    catat('Berhenti mencoba setelah ' + gagal + ' kali gagal.');
+    gagal = 0;
+    return;
+  }
+  state.status = 'menyambung';
+  setTimeout(() => mulai(authDir), 3000 * gagal);
+}
+
+/* Mulai dari nol: buang sesi lama lalu minta QR baru. */
+async function ulang(dir) {
+  if (state.job) state.job.stop = true;
+  clearTimeout(pengawas); tutupSock(); authDir = dir || authDir; hapusSesi();
+  gagal = 0; versiWa = null; starting = false;
+  state.status = 'mati'; state.me = ''; state.qr = ''; state.error = '';
+  catat('Sesi lama dihapus, menyambung ulang dari awal…');
+  return mulai(authDir);
+}
+
 async function keluar() {
   if (state.job) state.job.stop = true;
-  try { if (sock) await sock.logout(); } catch (e) {}
-  sock = null; state.status = 'mati'; state.me = ''; state.qr = '';
+  clearTimeout(pengawas);
+  try { if (sock && state.status === 'tersambung') await sock.logout(); } catch (e) {}
+  tutupSock(); state.status = 'mati'; state.me = ''; state.qr = ''; state.error = ''; gagal = 0;
   try { fs.rmSync(authDir, { recursive: true, force: true }); } catch (e) {}
   catat('Nomor pengirim diputus.');
 }
@@ -119,4 +180,4 @@ function ringkas() {
   };
 }
 
-module.exports = { mulai, keluar, kirimSemua, ringkas, hentikan: () => { if (state.job) state.job.stop = true; }, tersedia: () => state.available };
+module.exports = { mulai, keluar, ulang, kirimSemua, ringkas, hentikan: () => { if (state.job) state.job.stop = true; }, tersedia: () => state.available };
