@@ -111,7 +111,6 @@ function gagalSekali(code, terdaftar) {
 
 /* Mulai dari nol: buang sesi lama lalu minta QR baru. */
 async function ulang(dir) {
-  if (state.job) state.job.stop = true;
   clearTimeout(pengawas); tutupSock(); authDir = dir || authDir; hapusSesi();
   gagal = 0; versiWa = null; starting = false;
   state.status = 'mati'; state.me = ''; state.qr = ''; state.error = '';
@@ -135,16 +134,32 @@ function kirimSemua(items, opsi, onSent) {
   const jedaMin = Math.max(15, Number(opsi.jedaMin) || 30), jedaMax = Math.max(jedaMin + 5, Number(opsi.jedaMax) || 90);
   const perJam = Math.max(5, Math.min(120, Number(opsi.perJam) || 40));
   const antre = items.map(x => Object.assign({}, x, { phone: nomor(x.phone) })).filter(x => x.phone && x.text);
-  const job = state.job = { total: antre.length, sent: 0, failed: 0, done: false, stop: false, next: null, ws: opsi.ws || '', startedAt: Date.now(), last: '' };
+  const job = state.job = { total: antre.length, sent: 0, failed: 0, done: false, stop: false, next: null, ws: opsi.ws || '', startedAt: Date.now(), last: '', tunggu: '', perJam };
   catat('Mulai mengirim ' + antre.length + ' pesan · jeda ' + jedaMin + '–' + jedaMax + ' dtk · maks ' + perJam + '/jam');
   (async () => {
     const jejak = [];
     let gagalBeruntun = 0;
-    for (const it of antre) {
+    for (let i = 0; i < antre.length; i++) {
+      const it = antre[i];
       if (job.stop) { catat('Dihentikan panitia.'); break; }
-      /* batas per jam */
-      const sejam = Date.now() - 3600e3;
-      while (jejak.filter(t => t > sejam).length >= perJam && !job.stop) { job.next = Date.now() + 60e3; await tidur(60e3); }
+      /* Batas per jam: tunggu sampai kiriman tertua keluar dari jendela 60 menit, lalu lanjut sendiri. */
+      let dicatatBatas = false;
+      while (!job.stop) {
+        const dalam = jejak.filter(t => t > Date.now() - 3600e3);
+        if (dalam.length < perJam) break;
+        job.tunggu = 'batas'; job.next = Math.min.apply(null, dalam) + 3600e3 + 2000;
+        if (!dicatatBatas) { catat('Batas ' + perJam + ' pesan/jam tercapai. Lanjut otomatis sekitar ' + new Date(job.next).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB.'); dicatatBatas = true; }
+        await tidur(Math.min(30e3, Math.max(1000, job.next - Date.now())));
+      }
+      /* Koneksi putus di tengah jalan: tunggu tersambung lagi (maks. 30 menit), jangan dihitung gagal. */
+      let tungguSejak = 0;
+      while (!job.stop && (state.status !== 'tersambung' || !sock)) {
+        if (!tungguSejak) { tungguSejak = Date.now(); catat('Koneksi WhatsApp terputus — kiriman dijeda sampai nomor tersambung lagi.'); }
+        if (Date.now() - tungguSejak > 30 * 60e3) { catat('Kiriman dihentikan: 30 menit tanpa koneksi. Sambungkan nomor lalu kirim lagi untuk sisanya.'); job.stop = true; break; }
+        job.tunggu = 'koneksi'; job.next = null;
+        await tidur(5000);
+      }
+      job.tunggu = '';
       if (job.stop) break;
       try {
         const jid = it.phone + '@s.whatsapp.net';
@@ -156,6 +171,9 @@ function kirimSemua(items, opsi, onSent) {
         job.sent++; gagalBeruntun = 0; jejak.push(Date.now()); job.last = it.name || it.phone;
         if (onSent) try { onSent(it.id, true); } catch (e) {}
       } catch (e) {
+        /* Gagal karena koneksi putus: ulangi nomor yang sama setelah tersambung lagi. */
+        await tidur(3000);
+        if ((state.status !== 'tersambung' || !sock || /clos|connect|socket|timed? ?out|stream/i.test(String(e.message))) && (it._ulang = (it._ulang || 0) + 1) <= 3) { i--; continue; }
         job.failed++; gagalBeruntun++;
         catat('Gagal ke ' + (it.name || it.phone) + ': ' + e.message);
         if (onSent) try { onSent(it.id, false, e.message); } catch (er) {}
@@ -175,7 +193,7 @@ function ringkas() {
   const j = state.job;
   return {
     available: state.available, status: state.status, qr: state.qr, me: state.me, error: state.error,
-    job: j ? { total: j.total, sent: j.sent, failed: j.failed, done: j.done, next: j.next, last: j.last, ws: j.ws } : null,
+    job: j ? { total: j.total, sent: j.sent, failed: j.failed, done: j.done, next: j.next, last: j.last, ws: j.ws, tunggu: j.tunggu || '', perJam: j.perJam, stopped: !!j.stop } : null,
     log: state.log.slice(0, 15)
   };
 }
