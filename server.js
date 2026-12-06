@@ -204,6 +204,17 @@ setInterval(() => {
    Hanya sekali per jadwal (kunci = tanggal+jam): bila panitia menutup/membuka manual, jadwal tidak memaksanya lagi.
    Panitia bisa mematikannya per event (db.autoBuka = false). */
 const AUTO_SEBELUM = 5 * 60e3, AUTO_SESUDAH = 15 * 60e3;
+/* Batas pendaftaran: batasTgl (YYYY-MM-DD) atau teks lama "25 November 2026"; tutup setelah 23.59 WIB. */
+function batasLewat(m) {
+  let d = String((m && m.batasTgl) || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    const BLN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+    const k = String((m && m.batasDaftar) || '').toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+    const b = k && BLN[k[2].slice(0, 3)];
+    d = b ? k[3] + '-' + String(b).padStart(2, '0') + '-' + String(k[1]).padStart(2, '0') : '';
+  }
+  return !!d && Date.now() > Date.parse(d + 'T23:59:59+07:00');
+}
 function rapiKode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 function waktuSesi(s, jam) {
   const tgl = String(s.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -1060,6 +1071,17 @@ function handleAction(p) {
       return { ok: true, data: { ws: temu[0].ws, id: temu[0].p.id } };
     }
 
+    /* Peserta mengunduh sertifikatnya sendiri → dicatat agar panitia tahu siapa yang sudah mengunduh. */
+    case 'certUnduh': {
+      const hit = (db.participants || []).filter(x => rapiKode(x.code) === rapiKode(p.code));
+      if (hit.length !== 1) return { ok: false, error: 'Kode peserta tidak dikenali.' };
+      const kini = new Date().toISOString();
+      hit[0].certUnduhAt = hit[0].certUnduhAt || kini;
+      hit[0].certUnduhTerakhir = kini;
+      hit[0].certUnduhN = (hit[0].certUnduhN || 0) + 1;
+      touch();
+      return { ok: true };
+    }
     case 'login': {
       const code = String(p.code || '').trim().toUpperCase();
       const hit = db.participants.filter(x => rapiKode(x.code) === rapiKode(code));
@@ -1997,6 +2019,7 @@ function handleAction(p) {
       const kosongWajib = qList.find(q => !extra[q.id]);
       if (kosongWajib) return { ok: false, error: '“' + kosongWajib.label + '” wajib diisi.' };
       if (m.ditutup) return { ok: false, error: 'Event ini sudah selesai dilaksanakan; pendaftaran ditutup.' };
+      if (batasLewat(m)) return { ok: false, error: 'Batas pendaftaran sudah lewat; pendaftaran ditutup.' };
       if (m.registration === 'panitia') return { ok: false, error: 'Pendaftaran event ini dilakukan oleh panitia.' };
       const nama = String(p.name || '').trim();
       if (!nama) return { ok: false, error: 'Nama lengkap wajib diisi.' };
@@ -2317,7 +2340,8 @@ function handleAction(p) {
         const petaLama = new Map(lama.map(x => [x.id, x]));
         masuk.forEach(x => {
           const o = petaLama.get(x.id); if (!o) return;
-          ['paidAt', 'ticketSentAt', 'ticketSentBy', 'waSentAt', 'registeredAt'].forEach(k => { if (o[k] && !x[k]) x[k] = o[k]; });
+          ['paidAt', 'ticketSentAt', 'ticketSentBy', 'waSentAt', 'registeredAt', 'certUnduhAt', 'certUnduhTerakhir'].forEach(k => { if (o[k] && !x[k]) x[k] = o[k]; });
+          if ((o.certUnduhN || 0) > (x.certUnduhN || 0)) { x.certUnduhN = o.certUnduhN; x.certUnduhTerakhir = o.certUnduhTerakhir; }
           if (o.status === 'aktif' && x.status === 'menunggu') x.status = 'aktif';
           /* Profil yang baru diubah peserta sendiri tidak tertimpa salinan admin yang lebih lama. */
           if (o.profilAt && o.profilAt !== x.profilAt) ['name', 'phone', 'email', 'profilAt'].forEach(k => { x[k] = o[k]; });
