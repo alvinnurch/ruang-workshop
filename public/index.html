@@ -8291,16 +8291,19 @@ class Component extends DCLogic {
       if (!code) return this.setState({ loginError: 'Masukkan kode peserta Anda.' });
       if (st.loginGlobal && this.api()) {
         this.setState({ loginError: '' });
-        const out = await this.apiPost({ action: 'findCode', code });
+        /* diam: galat cukup tampil di kotak masuk — jangan juga jadi spanduk merah yang tertinggal setelah berhasil masuk. */
+        const out = await this.apiPost({ action: 'findCode', code, diam: true });
         if (!out || !out.ok) return this.setState({ loginError: (out && out.error) || 'Kode peserta tidak dikenali.' });
         if (Array.isArray(out.data.pilih)) return this.setState({ loginPilih: out.data.pilih, loginError: '' });
         try { localStorage.setItem(this.WSKEY, out.data.ws); } catch (e) {}
         this.remember({ role: 'peserta', userId: out.data.id });
         this._ulang = {}; this._autoSent = null; this._tries = {};
-        this.setState({ wsId: out.data.ws, loginGlobal: false, role: 'peserta', userId: out.data.id, panel: null, loginError: '', draft: {}, formDraft: {}, formError: '', formSent: false }, () => this.apiGet(true).catch(() => {}));
+        this.setState({ wsId: out.data.ws, loginGlobal: false, role: 'peserta', userId: out.data.id, panel: null, loginError: '', apiError: '', draft: {}, formDraft: {}, formError: '', formSent: false }, () => this.apiGet(true).catch(() => {}));
         return;
       }
-      const hits = db.participants.filter(x => String(x.code).trim().toUpperCase() === code);
+      /* Kode dicocokkan tanpa peduli spasi, tanda hubung, atau huruf besar-kecil (WS-KKPX = ws kkpx = WSKKPX). */
+      const rapi = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const hits = db.participants.filter(x => rapi(x.code) === rapi(code));
       /* Pratinjau: kode contoh rangkaian membuka pilihan event. */
       if (!this.api() && code === 'RG-2026') {
         const rg = (st.wsMeta || []).find(x => x.jenis === 'rangkaian');
@@ -8310,7 +8313,7 @@ class Component extends DCLogic {
       if (hits.length > 1) return this.setState({ loginError: 'Kode ini terdaftar lebih dari sekali. Hubungi panitia.' });
       this.remember({ role: 'peserta', userId: hits[0].id });
       if (hits[0].id !== this.state.userId) { this._ulang = {}; this._autoSent = null; this._tries = {}; }
-      this.setState({ role: 'peserta', userId: hits[0].id, loginError: '', panel: null, draft: {}, formDraft: {}, formError: '', formSent: false, cloudInput: '', fbPick: '', fbNote: '', fbSent: false, checkinCode: '', checkinError: '' });
+      this.setState({ role: 'peserta', userId: hits[0].id, loginError: '', apiError: '', panel: null, draft: {}, formDraft: {}, formError: '', formSent: false, cloudInput: '', fbPick: '', fbNote: '', fbSent: false, checkinCode: '', checkinError: '' });
     };
     /* Sertifikat peserta: berlaku juga setelah workshop selesai (tanpa sesi aktif).
        Peserta dicari sendiri di sini agar tidak menyentuh `const me` yang dideklarasikan
