@@ -2219,7 +2219,7 @@
           <div style="{{ superGridStyle }}">
             <sc-if value="{{ superListShow }}" hint-placeholder-val="{{ false }}"><div style="display:grid;gap:14px;align-content:start">
               <sc-for list="{{ superList }}" as="w" hint-placeholder-count="3">
-                <button onClick="{{ w.pick }}" onDoubleClick="{{ w.dbl }}" title="Klik untuk rincian · klik ganda untuk membuka pengaturan event" style="{{ w.cardStyle }}">
+                <button onClick="{{ w.pick }}" onDoubleClick="{{ w.dbl }}" title="Klik untuk rincian · klik ganda untuk langsung mengelola event" style="{{ w.cardStyle }}">
                   <span style="display:flex;align-items:center;gap:12px"><span style="{{ w.avStyle }}">{{ w.initial }}</span><span style="flex:1;min-width:0;font-weight:600;font-size:14px;color:#3B342E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ w.lembaga }}</span><span style="{{ w.badgeStyle }}">{{ w.badge }}</span></span>
                   <span style="display:block;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:700;font-size:17px;line-height:1.35;color:#1B1714;margin:14px 0 12px;text-wrap:balance">{{ w.title }}</span>
                   <span style="display:flex;gap:10px;align-items:center;font-size:12.5px;color:#8C8078"><span>≡</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ w.foot }}</span><span>{{ w.tgl }}</span></span>
@@ -6091,10 +6091,11 @@ class Component extends DCLogic {
       : /^\/[a-z0-9][a-z0-9-]*\/?$/.test(location.pathname) ? '#/workshop' + location.pathname.replace(/\/+$/, '') : '');
   VERIF_RE = /^#\/workshop\/[^/]+\/sertifikat\//;
   wsNow() { return (this.state.wsMeta || []).filter(m => m.id === this.state.wsId)[0] || null; }
+  /* Klik ganda di dasbor super admin = sama dengan tombol "Kelola": langsung masuk dasbor admin event itu. */
   bukaPengaturanEvent(id) {
     if (!id) return;
-    this.pilihWs(id, 'admin');
-    this.setState(x => ({ role: 'admin', tab: 'workshops', wsFokus: id, wsOpen: Object.assign({}, x.wsOpen, { [id]: true }) }));
+    this.pilihWs(id);
+    this.setState({ role: 'admin', tab: 'control', wsFokus: null });
     try { window.scrollTo({ top: 0 }); } catch (e) {}
   }
   /* Batas pendaftaran: tanggal pilihan (batasTgl, YYYY-MM-DD) atau teks lama ("25 November 2026"). */
