@@ -6525,7 +6525,33 @@ class Component extends DCLogic {
     document.body.appendChild(f);
     const d = f.contentWindow.document;
     d.open(); d.write(html); d.close();
-    const fire = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { this.setState({ certMsg: 'Peramban menolak membuka dialog cetak.' }); } };
+    const cetak = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { this.setState({ certMsg: 'Peramban menolak membuka dialog cetak.' }); } };
+    /* Unduh langsung sebagai berkas PDF (bukan dialog cetak): di HP, dialog cetak dari iframe sering
+       malah mencetak layar dasbor. Halaman sertifikat digambar ke kanvas lalu disusun jadi PDF A4. */
+    const namaBerkas = ('Sertifikat - ' + String(p.name || 'peserta') + ' - ' + String(ws.title || '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + '.pdf';
+    const fire = () => {
+      Promise.all([
+        this.muatSkrip('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas),
+        this.muatSkrip('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf && window.jspdf.jsPDF)
+      ]).then(async () => {
+        const doc = f.contentWindow.document;
+        const lembar = [...doc.querySelectorAll('.sheet, .p2')];
+        if (!lembar.length) throw new Error('kosong');
+        const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+        const skala = Math.min(2.2, Math.max(1.5, (window.devicePixelRatio || 1) * 1.1));
+        for (let i = 0; i < lembar.length; i++) {
+          const kanvas = await window.html2canvas(lembar[i], { scale: skala, useCORS: true, backgroundColor: '#FBF7F1', logging: false, windowWidth: 1123, windowHeight: 794 });
+          if (i) pdf.addPage('a4', 'landscape');
+          pdf.addImage(kanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+        }
+        pdf.save(namaBerkas);
+        this.setState({ certMsg: 'Sertifikat ' + p.name + ' terunduh sebagai PDF (' + namaBerkas + ').' });
+      }).catch(() => {
+        /* Cadangan bila pustaka PDF tidak bisa dimuat: buka dialog cetak seperti sebelumnya. */
+        this.setState({ certMsg: 'Tidak bisa membuat PDF langsung — membuka dialog cetak. Pilih “Simpan sebagai PDF”.' });
+        cetak();
+      });
+    };
     const siap = () => {
       const doc = f.contentWindow.document;
       const fonts = doc.fonts;
@@ -6534,7 +6560,18 @@ class Component extends DCLogic {
       Promise.race([Promise.all([fonts && fonts.ready ? fonts.ready : Promise.resolve()].concat(gambar)), new Promise(r => setTimeout(r, 6000))]).then(() => setTimeout(fire, 300));
     };
     if (d.readyState === 'complete') siap(); else f.onload = siap;
-    this.setState({ certMsg: 'Sertifikat ' + p.name + ' disiapkan — pilih “Save as PDF” pada dialog cetak.' });
+    this.setState({ certMsg: 'Menyiapkan PDF sertifikat ' + p.name + '…' });
+  }
+  muatSkrip(src, ada) {
+    if (ada()) return Promise.resolve(true);
+    this._skrip = this._skrip || {};
+    if (!this._skrip[src]) this._skrip[src] = new Promise((res, rej) => {
+      const el = document.createElement('script'); el.src = src; el.async = true;
+      el.onload = () => (ada() ? res(true) : rej(new Error('gagal')));
+      el.onerror = () => { delete this._skrip[src]; rej(new Error('gagal')); };
+      document.head.appendChild(el);
+    });
+    return this._skrip[src];
   }
   rupiah(n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); }
   async muatPendapatan() {
