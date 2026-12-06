@@ -204,6 +204,7 @@ setInterval(() => {
    Hanya sekali per jadwal (kunci = tanggal+jam): bila panitia menutup/membuka manual, jadwal tidak memaksanya lagi.
    Panitia bisa mematikannya per event (db.autoBuka = false). */
 const AUTO_SEBELUM = 5 * 60e3, AUTO_SESUDAH = 15 * 60e3;
+function rapiKode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 function waktuSesi(s, jam) {
   const tgl = String(s.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const j = String(jam || '').match(/^(\d{1,2})[:.](\d{2})/);
@@ -1037,13 +1038,14 @@ function handleAction(p) {
 
   switch (p.action) {
     case 'findCode': {
+      /* Kode dicocokkan tanpa peduli spasi/tanda hubung/huruf besar-kecil. */
       /* Masuk dari beranda: kode dicari di semua event yang terbit. */
       const code = String(p.code || '').trim().toUpperCase();
       if (!code) return { ok: false, error: 'Masukkan kode peserta Anda.' };
       const temu = [];
       store.meta.forEach(m => {
         const d = store.data[m.id];
-        ((d && d.participants) || []).forEach(x => { if (String(x.code || '').toUpperCase() === code) temu.push({ ws: m.id, p: x }); });
+        ((d && d.participants) || []).forEach(x => { if (rapiKode(x.code) === rapiKode(code)) temu.push({ ws: m.id, p: x }); });
       });
       if (!temu.length) return { ok: false, error: 'Kode peserta tidak dikenali. Periksa kembali atau tanyakan ke panitia.' };
       if (temu.length > 1) {
@@ -1060,7 +1062,7 @@ function handleAction(p) {
 
     case 'login': {
       const code = String(p.code || '').trim().toUpperCase();
-      const hit = db.participants.filter(x => String(x.code || '').toUpperCase() === code);
+      const hit = db.participants.filter(x => rapiKode(x.code) === rapiKode(code));
       if (!hit.length) return { ok: false, error: 'Kode peserta tidak dikenali.' };
       if (hit.length > 1) return { ok: false, error: 'Kode ini terdaftar lebih dari sekali.' };
       if (hit[0].status === 'menunggu') return { ok: false, error: 'Pendaftaran Anda belum disetujui panitia.' };
