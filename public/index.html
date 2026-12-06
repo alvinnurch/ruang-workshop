@@ -6392,8 +6392,13 @@ class Component extends DCLogic {
     try { dasar = this.api() ? location.origin + '/' : location.origin + location.pathname; } catch (e) {}
     return dasar + '#/workshop/' + this.slugWs(ws) + '/sertifikat/' + encodeURIComponent(p.code || p.id);
   }
-  cetakSertifikat(ws, p) {
+  cetakSertifikat(ws, p, sudahQr) {
     if (!ws || !p) return this.setState({ certMsg: 'Data sertifikat belum lengkap.' });
+    /* Pastikan pembuat QR sudah termuat dulu — kalau belum, QR akan kosong di sertifikat. */
+    if (!sudahQr && ws.certQr !== false && typeof qrcode !== 'function') {
+      this.setState({ certMsg: 'Menyiapkan sertifikat…' });
+      return this.loadQrGen().then(() => this.cetakSertifikat(ws, p, true));
+    }
     const E = x => this.esc(x);
     const namaY = ws.certNameY == null ? 46 : ws.certNameY;
     const metaY = ws.certMetaY == null ? 62 : ws.certMetaY;
@@ -6456,7 +6461,9 @@ class Component extends DCLogic {
     }
 
     const url = this.certVerifUrl(ws, p);
-    const qr = ws.certQr === false ? null : this.qrSvg(url);
+    /* QR untuk sertifikat dibuat sebagai PNG (bukan SVG): Safari/iPhone menggambar SVG tanpa ukuran
+       dengan skala keliru saat disusun ke PDF, sehingga QR tampak terpotong/hilang. */
+    const qr = ws.certQr === false ? null : (this.qrPng(url) || this.qrSvg(url));
     const pos = ws.certQrPos || 'kanan-bawah';
     const qrPos = pos === 'kiri-bawah' ? 'bottom:14mm;left:16mm' : pos === 'kanan-atas' ? 'top:14mm;right:16mm' : 'bottom:14mm;right:16mm';
     const html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Sertifikat — ' + E(p.name) + '</title>' +
@@ -7348,6 +7355,19 @@ class Component extends DCLogic {
 
   qz(text, options, answer) { return { id: this.uid('q'), text, options, answer }; }
   token() { let s = ''; for (let i = 0; i < 5; i++) s += 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]; return s; }
+  qrPng(text) {
+    if (typeof qrcode !== 'function') return null;
+    try {
+      const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+      const n = qr.getModuleCount(), pad = 2, px = 12, size = (n + pad * 2) * px;
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d');
+      g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, size, size);
+      g.fillStyle = '#1B1714';
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect((k + pad) * px, (r + pad) * px, px, px);
+      return c.toDataURL('image/png');
+    } catch (e) { return null; }
+  }
   qrSvg(text, dark) {
     if (typeof qrcode !== 'function') { this.loadQrGen(); return null; }
     const qr = qrcode(0, 'M');
