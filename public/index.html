@@ -2100,7 +2100,7 @@
           </sc-if>
           <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A89A8E;padding:22px 10px 8px">{{ sEventsTitle }}</div>
           <sc-for list="{{ sEvents }}" as="e" hint-placeholder-count="3">
-            <button onClick="{{ e.pick }}" title="{{ e.title }}" style="{{ e.style }}">
+            <button onClick="{{ e.pick }}" onDoubleClick="{{ e.dbl }}" title="{{ e.title }}" style="{{ e.style }}">
               <span style="{{ e.avStyle }}">{{ e.initial }}</span>
               <span style="flex:1;min-width:0;text-align:left">
                 <span style="display:block;font-size:13px;font-weight:600;color:#2A2320;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.title }}</span>
@@ -2219,7 +2219,7 @@
           <div style="{{ superGridStyle }}">
             <sc-if value="{{ superListShow }}" hint-placeholder-val="{{ false }}"><div style="display:grid;gap:14px;align-content:start">
               <sc-for list="{{ superList }}" as="w" hint-placeholder-count="3">
-                <button onClick="{{ w.pick }}" style="{{ w.cardStyle }}">
+                <button onClick="{{ w.pick }}" onDoubleClick="{{ w.dbl }}" title="Klik untuk rincian · klik ganda untuk membuka pengaturan event" style="{{ w.cardStyle }}">
                   <span style="display:flex;align-items:center;gap:12px"><span style="{{ w.avStyle }}">{{ w.initial }}</span><span style="flex:1;min-width:0;font-weight:600;font-size:14px;color:#3B342E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ w.lembaga }}</span><span style="{{ w.badgeStyle }}">{{ w.badge }}</span></span>
                   <span style="display:block;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:700;font-size:17px;line-height:1.35;color:#1B1714;margin:14px 0 12px;text-wrap:balance">{{ w.title }}</span>
                   <span style="display:flex;gap:10px;align-items:center;font-size:12.5px;color:#8C8078"><span>≡</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ w.foot }}</span><span>{{ w.tgl }}</span></span>
@@ -2607,7 +2607,7 @@
           </sc-if>
           <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A89A8E;padding:22px 10px 8px">{{ aEventsTitle }}</div>
           <sc-for list="{{ aEvents }}" as="e" hint-placeholder-count="3">
-            <button onClick="{{ e.pick }}" title="{{ e.title }}" style="{{ e.style }}">
+            <button onClick="{{ e.pick }}" onDoubleClick="{{ e.dbl }}" title="{{ e.title }}" style="{{ e.style }}">
               <span style="{{ e.avStyle }}">{{ e.initial }}</span>
               <span style="flex:1;min-width:0;text-align:left">
                 <span style="display:block;font-size:13px;font-weight:600;color:#2A2320;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.title }}</span>
@@ -4212,7 +4212,7 @@
                   </label>
                   <label style="display:grid;gap:5px">
                     <span style="font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5C534B">Batas pendaftaran</span>
-                    <input value="{{ w.batasDaftar }}" onChange="{{ w.onBatas }}" placeholder="mis. 3 Oktober 2026" style="border:1px solid #E6DCD0;border-radius:10px;padding:10px 12px;font-size:14px;background:#FFF;outline:none" style-focus="border-color:#A5121C;background:#FFF" />
+                    <input type="date" value="{{ w.batasDaftar }}" onChange="{{ w.onBatas }}" style="border:1px solid #E6DCD0;border-radius:10px;padding:10px 12px;font-size:14px;background:#FFF;outline:none" style-focus="border-color:#A5121C;background:#FFF" />
                   </label>
                 </div>
                 <div style="display:grid;gap:12px;margin-top:12px">
@@ -4271,19 +4271,17 @@
             <div style="flex:1 1 380px;min-width:0;background:#FFF;border:1px solid #F0E8DF;box-shadow:0 18px 36px -30px rgba(120,40,30,.4);border-radius:16px;padding:20px 22px">
               <div style="{{ certPreviewStyle }}">
                 <div onMouseDown="{{ certGeserNama }}" onTouchStart="{{ certGeserNama }}" title="Seret untuk memindahkan nama" style="{{ certNamePosStyle }}">{{ certContohNama }}<span onMouseDown="{{ certTarikNamaKiri }}" onTouchStart="{{ certTarikNamaKiri }}" title="Tarik untuk mengubah lebar" style="{{ certPeganganKiri }}"></span><span onMouseDown="{{ certTarikNamaKanan }}" onTouchStart="{{ certTarikNamaKanan }}" title="Tarik untuk mengubah lebar" style="{{ certPeganganKanan }}"></span></div>
-                <div onMouseDown="{{ certGeserMeta }}" onTouchStart="{{ certGeserMeta }}" title="Seret untuk memindahkan keterangan" style="{{ certMetaPosStyle }}">
-                  <span onMouseDown="{{ certTarikMetaKiri }}" onTouchStart="{{ certTarikMetaKiri }}" title="Tarik untuk mengubah lebar" style="{{ certPeganganKiri }}"></span><span onMouseDown="{{ certTarikMetaKanan }}" onTouchStart="{{ certTarikMetaKanan }}" title="Tarik untuk mengubah lebar" style="{{ certPeganganKanan }}"></span>
-                  <sc-for list="{{ certContohRows }}" as="r" hint-placeholder-count="2">
-                    <div style="{{ certItemStyle }}">
-                      <div style="{{ r.labelStyle }}">{{ r.label }}</div>
-                      <div style="{{ r.valueStyle }}">{{ r.value }}</div>
-                    </div>
-                  </sc-for>
-                </div>
+                <sc-for list="{{ certContohRows }}" as="r" hint-placeholder-count="2">
+                  <div onMouseDown="{{ r.geser }}" onTouchStart="{{ r.geser }}" title="Seret untuk memindahkan keterangan" style="{{ r.boxStyle }}">
+                    <span onMouseDown="{{ r.tarikKiri }}" onTouchStart="{{ r.tarikKiri }}" title="Tarik untuk mengubah lebar" style="{{ certPeganganKiri }}"></span><span onMouseDown="{{ r.tarikKanan }}" onTouchStart="{{ r.tarikKanan }}" title="Tarik untuk mengubah lebar" style="{{ certPeganganKanan }}"></span>
+                    <div style="{{ r.labelStyle }}">{{ r.label }}</div>
+                    <div style="{{ r.valueStyle }}">{{ r.value }}</div>
+                  </div>
+                </sc-for>
                 <div style="{{ certQrPreviewStyle }}"></div>
               </div>
               <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:9px;font-size:12px;color:#8C8078;line-height:1.5">
-                <span style="flex:1;min-width:min(100%,220px)">✥ Seret nama atau kotak keterangan untuk memindahkannya. Tarik pegangan merah di sisi kiri/kanan kotak untuk mengatur lebarnya.</span>
+                <span style="flex:1;min-width:min(100%,220px)">✥ Seret nama atau tiap kotak data untuk memindahkannya. Tarik pegangan merah di sisi kiri/kanan kotak untuk mengatur lebarnya.</span>
                 <button onClick="{{ certPosisiReset }}" style="background:#FFF;border:1px solid #E0D8CE;color:#5C534B;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer">Kembalikan posisi awal</button>
               </div>
               <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">
@@ -4352,7 +4350,7 @@
             <div style="flex:1 1 280px;min-width:min(100%,260px);background:#FFF;border:1px solid #F0E8DF;box-shadow:0 18px 36px -30px rgba(120,40,30,.4);border-radius:16px;overflow:hidden">
               <div style="padding:17px 20px;border-bottom:1px solid #EDE6DD">
                 <h3 style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15.5px;margin:0;font-weight:700">Unduh per peserta</h3>
-                <div style="font-size:12.5px;color:#8C8078;margin-top:3px">Pilih “Save as PDF” pada dialog cetak.</div>
+                <div style="font-size:12.5px;color:#8C8078;margin-top:3px">{{ certUnduhRingkas }}</div>
               </div>
               <div style="display:grid;max-height:420px;overflow-y:auto">
                 <sc-for list="{{ certOrang }}" as="p" hint-placeholder-count="3">
@@ -4360,6 +4358,7 @@
                     <div>
                       <div style="font-size:13.5px;font-weight:600">{{ p.name }}</div>
                       <div style="font-size:11.5px;color:#8C8078;margin-top:2px">{{ p.sub }}</div>
+                      <div style="{{ p.unduhInfoStyle }}">{{ p.unduhInfo }}</div>
                     </div>
                     <button onClick="{{ p.unduh }}" style="background:#FFF;border:1px solid #E6DCD0;color:#3B342E;border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:600;white-space:nowrap" style-hover="background:#F6F1EA">Unduh PDF</button>
                   </div>
@@ -6092,6 +6091,34 @@ class Component extends DCLogic {
       : /^\/[a-z0-9][a-z0-9-]*\/?$/.test(location.pathname) ? '#/workshop' + location.pathname.replace(/\/+$/, '') : '');
   VERIF_RE = /^#\/workshop\/[^/]+\/sertifikat\//;
   wsNow() { return (this.state.wsMeta || []).filter(m => m.id === this.state.wsId)[0] || null; }
+  bukaPengaturanEvent(id) {
+    if (!id) return;
+    this.pilihWs(id, 'admin');
+    this.setState(x => ({ role: 'admin', tab: 'workshops', wsFokus: id, wsOpen: Object.assign({}, x.wsOpen, { [id]: true }) }));
+    try { window.scrollTo({ top: 0 }); } catch (e) {}
+  }
+  /* Batas pendaftaran: tanggal pilihan (batasTgl, YYYY-MM-DD) atau teks lama ("25 November 2026"). */
+  batasTanggal(m) {
+    const iso = String((m && m.batasTgl) || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const s = String((m && m.batasDaftar) || '').toLowerCase();
+    const BLN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+    const k = s.match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+    if (!k) return '';
+    const b = BLN[k[2].slice(0, 3)];
+    return b ? k[3] + '-' + String(b).padStart(2, '0') + '-' + String(k[1]).padStart(2, '0') : '';
+  }
+  /* Lewat batas = sudah melewati pukul 23.59 WIB pada tanggal batas. */
+  batasLewat(m) {
+    const d = this.batasTanggal(m);
+    if (!d) return false;
+    return Date.now() > Date.parse(d + 'T23:59:59+07:00');
+  }
+  labelTanggal(iso) {
+    const B = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const k = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return k ? Number(k[3]) + ' ' + B[Number(k[2]) - 1] + ' ' + k[1] : '';
+  }
   pilihWs(id, tujuan) {
     this.setState({ regVoucher: '', regVoucherInfo: null, regVoucherErr: '', regHarga: null, revenue: null });
     if (this.api()) { try { const c = JSON.parse(localStorage.getItem(this.cacheKey(id)) || 'null'); this.setState({ db: c && c.sessions ? c : this.blank() }); } catch (e) {} }
@@ -6356,14 +6383,23 @@ class Component extends DCLogic {
     const n = Number(ws.certNameSize), i = Number(ws.certMetaSize);
     return { nama: n >= 10 && n <= 80 ? n : 34, isi: i >= 6 && i <= 30 ? i : 12.5 };
   }
-  certLetak(ws, jenis, geser) {
+  /* jenis: 'nama' | 'meta' | 'f:<data>' — tiap data keterangan punya kotak sendiri (posisi di ws.certPos).
+     urut/jumlah: urutan kotak data yang tampil, untuk posisi bawaan bertumpuk di sekitar certMetaY. */
+  certLetak(ws, jenis, geser, urut, jumlah) {
     const rata = ws.certAlign === 'kiri' ? 'left' : ws.certAlign === 'kanan' ? 'right' : 'center';
     const xBawaan = rata === 'left' ? 10 : rata === 'right' ? 90 : 50;
+    const fld = String(jenis).indexOf('f:') === 0 ? String(jenis).slice(2) : '';
     const kx = jenis === 'nama' ? 'certNameX' : 'certMetaX', ky = jenis === 'nama' ? 'certNameY' : 'certMetaY';
     let x = ws[kx] == null ? xBawaan : Number(ws[kx]);
     let y = ws[ky] == null ? (jenis === 'nama' ? 46 : 62) : Number(ws[ky]);
     const kw = jenis === 'nama' ? 'certNameW' : 'certMetaW';
     let w = ws[kw] == null || ws[kw] === '' ? null : Number(ws[kw]);
+    if (fld) {
+      const jarak = this.certUkuran(ws).isi * 0.5;
+      y = y + ((urut || 0) - ((jumlah || 1) - 1) / 2) * jarak;
+      const pos = (ws.certPos || {})[fld];
+      if (pos) { if (pos.x != null) x = Number(pos.x); if (pos.y != null) y = Number(pos.y); if (pos.w != null) w = Number(pos.w); }
+    }
     if (geser && geser.jenis === jenis) { x = geser.x; y = geser.y; if (geser.w != null) w = geser.w; }
     const tx = rata === 'left' ? '0%' : rata === 'right' ? '-100%' : '-50%';
     const lebar = Math.max(20, rata === 'left' ? 100 - x - 3 : rata === 'right' ? x - 3 : 2 * Math.min(x, 100 - x) - 4);
@@ -6410,11 +6446,14 @@ class Component extends DCLogic {
     /* Perataan nama & keterangan: kiri, tengah (bawaan), atau kanan. */
     const rata = ws.certAlign === 'kiri' ? 'left' : ws.certAlign === 'kanan' ? 'right' : 'center';
     const rataFlex = rata === 'left' ? 'flex-start' : rata === 'right' ? 'flex-end' : 'center';
-    const blokData = dipilih
-      .map(f => ({ label: this.certLabel(ws, f), nilai: this.certBaris(ws, p, f) }))
-      .filter(x => x.nilai)
-      .map(x => '<div class="it"><span class="lb">' + E(x.label) + ':</span><span class="vl">' + E(x.nilai) + '</span></div>')
-      .join('');
+    const dataTampil = dipilih
+      .map(f => ({ f, label: this.certLabel(ws, f), nilai: this.certBaris(ws, p, f) }))
+      .filter(x => x.nilai);
+    /* Tiap data dicetak sebagai kotak tersendiri di posisi yang diatur panitia. */
+    const blokData = dataTampil.map((x, i) => {
+      const L = this.certLetak(ws, 'f:' + x.f, null, i, dataTampil.length);
+      return '<div class="it" style="position:absolute;top:' + L.y + '%;left:' + L.x + '%;' + L.ukuranCss + ';transform:translate(' + L.tx + ',-50%);font-family:\'Plus Jakarta Sans\',system-ui,sans-serif;color:#3B342E"><span class="lb">' + E(x.label) + ':</span><span class="vl">' + E(x.nilai) + '</span></div>';
+    }).join('');
     /* Lembar kedua — rangkaian sesi beserta materi dan capaiannya. */
     let lembar2 = '';
     if (ws.certPage2) {
@@ -6494,8 +6533,8 @@ class Component extends DCLogic {
       '.nm{text-align:' + rata + '}.mt{align-items:' + rataFlex + '}' +
       /* Ukuran huruf yang diatur panitia (pt). */
       '.nm{font-size:' + this.certUkuran(ws).nama + 'pt}.vl{font-size:' + this.certUkuran(ws).isi + 'pt}.lb{font-size:' + Math.round(this.certUkuran(ws).isi * 0.6 * 10) / 10 + 'pt}' +
-      '.lb{display:block;font-size:7.5pt;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#7A6F66}' +
-      '.vl{display:block;font-size:12.5pt;font-weight:600;color:#1B1714;margin-top:1mm;line-height:1.35}' +
+      '.lb{display:block;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#7A6F66}' +
+      '.vl{display:block;font-weight:600;color:#1B1714;margin-top:1mm;line-height:1.35}' +
       '.cd{position:absolute;bottom:12mm;left:0;right:0;text-align:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:9pt;color:#6B6168;letter-spacing:.08em}' +
       '.qr{position:absolute;width:26mm;text-align:center}' +
       '.qr img{width:26mm;height:26mm;display:block;background:#FBF7F1;border-radius:2mm}' +
@@ -6524,7 +6563,7 @@ class Component extends DCLogic {
       (ws.certTemplate ? '<img class="bg" alt="" src="' + E(/^\//.test(ws.certTemplate) ? location.origin + ws.certTemplate : ws.certTemplate) + '" />' : '') +
       (ws.certTemplate ? '' : '<div class="hd"><i>Sertifikat</i><b>' + E(ws.title || this.jenisOf(ws)) + '</b></div>') +
       (() => { const L = this.certLetak(ws, 'nama'); return '<div class="nm" style="top:' + L.y + '%;left:' + L.x + '%;right:auto;' + L.ukuranCss + ';padding:0;transform:translate(' + L.tx + ',-50%)">' + E(p.name) + '</div>'; })() +
-      (() => { const L = this.certLetak(ws, 'meta'); return '<div class="mt" style="top:' + L.y + '%;left:' + L.x + '%;right:auto;' + L.ukuranCss + ';padding:0;transform:translate(' + L.tx + ',-50%)">' + blokData + '</div>'; })() +
+      blokData +
       '<div class="cd">' + E(String(ws.certPenerbit || '').trim() || (p.code ? 'Kode peserta ' + p.code : '')) + '</div>' +
       (qr ? '<div class="qr" style="' + qrPos + '"><img src="' + qr + '" alt="Kode verifikasi" /><span>' + E(p.code || '') + '</span></div>' : '') +
       '</div>' + lembar2 + '</body></html>';
@@ -6541,6 +6580,8 @@ class Component extends DCLogic {
     /* Unduh langsung sebagai berkas PDF (bukan dialog cetak): di HP, dialog cetak dari iframe sering
        malah mencetak layar dasbor. Halaman sertifikat digambar ke kanvas lalu disusun jadi PDF A4. */
     const namaBerkas = ('Sertifikat - ' + String(p.name || 'peserta') + ' - ' + String(ws.title || '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + '.pdf';
+    /* Unduhan oleh peserta sendiri dicatat di server — tampil sebagai tanda di dasbor admin. */
+    const catatUnduh = () => { if (this.state.role === 'peserta' && p.code) this.apiPost({ action: 'certUnduh', code: p.code, ws: ws.id || this.state.wsId || '', diam: true }); };
     const fire = () => {
       Promise.all([
         this.muatSkrip('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas),
@@ -6557,10 +6598,12 @@ class Component extends DCLogic {
           pdf.addImage(kanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
         }
         pdf.save(namaBerkas);
+        catatUnduh();
         this.setState({ certMsg: 'Sertifikat ' + p.name + ' terunduh sebagai PDF (' + namaBerkas + ').' });
       }).catch(() => {
         /* Cadangan bila pustaka PDF tidak bisa dimuat: buka dialog cetak seperti sebelumnya. */
         this.setState({ certMsg: 'Tidak bisa membuat PDF langsung — membuka dialog cetak. Pilih “Simpan sebagai PDF”.' });
+        catatUnduh();
         cetak();
       });
     };
@@ -8559,7 +8602,8 @@ class Component extends DCLogic {
     const pilihSuper = platTabId === 'workshops';
     const supSelId = st.superPick || ((st.wsMeta || [])[0] || {}).id;
     v.sEvents = (st.wsMeta || []).slice(0, 14).map((m, i) => this._evItem(m, pilihSuper && m.id === supSelId,
-      () => pilihSuper ? this.setState({ superPick: m.id, supSec: null }) : this.pilihWs(m.id, 'admin'), i));
+      () => pilihSuper ? this.setState({ superPick: m.id, supSec: null }) : this.pilihWs(m.id, 'admin'), i))
+      .map((e, i) => Object.assign(e, { dbl: () => this.bukaPengaturanEvent(((st.wsMeta || [])[i] || {}).id) }));
     v.sEventsTitle = 'Kelola event';
     /* Bilah samping: menu penyaring hanya di halaman Event; Pembayaran, Ajuan lembaga, dan Pengaturan platform cukup menampilkan Kelola event. */
     v.sNavShow = platTabId === 'workshops';
@@ -8620,7 +8664,9 @@ class Component extends DCLogic {
           foot: this.jenisOf(m) + ' · ' + (m.participantCount || 0) + ' peserta',
           avStyle: { width: '36px', height: '36px', flex: 'none', borderRadius: '10px', background: c, color: '#FFF', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '14px', fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif" },
           cardStyle: { display: 'block', width: '100%', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', background: '#FFF', borderRadius: '18px', padding: '18px 20px', border: '1.5px solid ' + (on ? '#F2B9BC' : 'transparent'), boxShadow: on ? '0 22px 40px -26px rgba(165,18,28,.55)' : '0 14px 30px -28px rgba(120,40,30,.5)' },
-          pick: () => this.setState({ superPick: m.id })
+          pick: () => this.setState({ superPick: m.id }),
+          /* Klik ganda: langsung ke pengaturan event ini di dasbor admin event. */
+          dbl: () => this.bukaPengaturanEvent(m.id)
         });
       });
       v.superListEmpty = !daftar.length;
@@ -8994,6 +9040,7 @@ class Component extends DCLogic {
     v.katalog = hasil.map(m => {
       const w = fmtOf(m);
       const usai = !!m.ditutup;
+      const lewatBatas = !usai && this.batasLewat(m);
       return {
         selesai: usai,
         kartuStyle: { background: '#FFF', borderRadius: '28px', overflow: 'hidden', boxShadow: '0 14px 34px -24px rgba(139,79,40,.55)', display: 'flex', flexDirection: 'column', position: 'relative', opacity: usai ? 0.92 : 1 },
@@ -9009,8 +9056,8 @@ class Component extends DCLogic {
         tanggal: String(m.dateLabel || '').trim() || 'Jadwal menyusul',
         lokasi: lokasiOf(m), harga: this.hargaLabel(m.price, m),
         diskonOn: this.diskonInfo(m).on, hargaAsli: this.diskonInfo(m).asli, diskonBadge: this.diskonInfo(m).badge,
-        pendaftar: usai ? 'Pendaftaran ditutup' : this.kuotaInfo(m).penuh ? 'Sudah penuh' : this.pendaftarLabel(m), hasPendaftar: usai || this.kuotaInfo(m).penuh || !!this.pendaftarLabel(m),
-        pendaftarBar: (() => { const kq = this.kuotaInfo(m); return { height: '100%', borderRadius: '100px', background: usai || kq.penuh ? '#7A6F76' : '#B31F24',
+        pendaftar: usai || lewatBatas ? 'Pendaftaran ditutup' : this.kuotaInfo(m).penuh ? 'Sudah penuh' : this.pendaftarLabel(m), hasPendaftar: usai || lewatBatas || this.kuotaInfo(m).penuh || !!this.pendaftarLabel(m),
+        pendaftarBar: (() => { const kq = this.kuotaInfo(m); return { height: '100%', borderRadius: '100px', background: usai || lewatBatas || kq.penuh ? '#7A6F76' : '#B31F24',
           width: (kq.total ? Math.min(100, Math.round(kq.isi / kq.total * 100)) : Math.min(100, 8 + kq.isi)) + '%' }; })(),
         /* Flyer (16:9) menjadi sampul kartu; tanpa flyer, warna format seperti biasa. */
         coverStyle: Object.assign(
@@ -9119,13 +9166,14 @@ class Component extends DCLogic {
         { label: 'Lokasi luring', value: String(m.place || '').trim() || 'Menyusul' },
         { label: 'Lokasi daring', value: String(m.placeOnline || '').trim() || 'Tautan dibagikan ke peserta' }
       ] : [{ label: 'Lokasi', value: lokasiOf(m) }]).concat([
-        { label: 'Batas daftar', value: String(m.batasDaftar || '').trim() || 'Selama kuota tersedia' }
+        { label: 'Batas daftar', value: (this.batasTanggal(m) ? this.labelTanggal(this.batasTanggal(m)) + (this.batasLewat(m) ? ' · ditutup' : '') : String(m.batasDaftar || '').trim()) || 'Selama kuota tersedia' }
       ]).concat(this.pendaftarLabel(m) ? [{ label: 'Pendaftar', value: this.pendaftarLabel(m) }] : []);
       const kq = this.kuotaInfo(m);
       const usaiP = !!m.ditutup;
-      const bolehDaftarProfil = !usaiP && (m.registration || 'panitia') !== 'panitia' && !kq.penuh;
+      const lewatP = !usaiP && this.batasLewat(m);
+      const bolehDaftarProfil = !usaiP && !lewatP && (m.registration || 'panitia') !== 'panitia' && !kq.penuh;
       v.profilSelesai = usaiP;
-      v.profilDaftarLabel = usaiP ? '✓ Event Telah Selesai' : kq.penuh ? 'Sudah Penuh' : bolehDaftarProfil ? (m.donasi ? 'Daftar & Donasi' : m.price > 0 ? 'Daftar & Bayar' : 'Daftar Sekarang') : 'Pendaftaran lewat panitia';
+      v.profilDaftarLabel = usaiP ? '✓ Event Telah Selesai' : lewatP ? 'Pendaftaran Ditutup' : kq.penuh ? 'Sudah Penuh' : bolehDaftarProfil ? (m.donasi ? 'Daftar & Donasi' : m.price > 0 ? 'Daftar & Bayar' : 'Daftar Sekarang') : 'Pendaftaran lewat panitia';
       v.profilHybridSeats = kq.hybrid && (kq.qOn || kq.qOff);
       v.profilSeats = [
         kq.qOff ? { label: 'Luring (tatap muka)', value: kq.penuhOff ? 'Penuh' : 'Sisa ' + kq.sisaOff + ' dari ' + kq.qOff, style: { fontSize: '13px', fontWeight: 700, color: kq.penuhOff ? '#8C8078' : '#2C4D18' } } : null,
@@ -9136,7 +9184,7 @@ class Component extends DCLogic {
         border: 'none', borderRadius: '100px', padding: '15px', fontSize: '14.5px', fontWeight: 700,
         cursor: bolehDaftarProfil ? 'pointer' : 'default'
       };
-      v.profilDaftarNote = usaiP ? 'Event ini sudah selesai dilaksanakan dan pendaftaran ditutup. Peserta yang terdaftar tetap bisa masuk untuk membuka bahan dan mengunduh sertifikat.' : bolehDaftarProfil
+      v.profilDaftarNote = lewatP ? 'Batas pendaftaran ' + this.labelTanggal(this.batasTanggal(m)) + ' sudah lewat. Peserta yang terdaftar tetap bisa masuk lewat “Sudah terdaftar? Masuk”.' : usaiP ? 'Event ini sudah selesai dilaksanakan dan pendaftaran ditutup. Peserta yang terdaftar tetap bisa masuk untuk membuka bahan dan mengunduh sertifikat.' : bolehDaftarProfil
         ? (kq.penuh ? 'Kuota peserta sudah terpenuhi. Pantau terus — kursi bisa dibuka lagi bila ada yang batal.' : m.donasi ? 'Anda bebas menentukan nominal donasi di halaman berikutnya.' + (m.donasiOpsional ? ' Boleh juga mendaftar tanpa donasi.' : '') : m.price > 0 ? 'Pendaftaran dan pembayaran diproses di halaman berikutnya. Kode peserta aktif setelah pembayaran diterima.' : 'Kode peserta terbit seketika setelah pendaftaran.')
         : 'Hubungi penyelenggara untuk didaftarkan; kode peserta dibagikan panitia.';
       v.profilDaftar = () => { if (bolehDaftarProfil) this.setState({ role: 'register', regErr: '', regCode: '', regJalur: '' }); };
@@ -10944,8 +10992,9 @@ class Component extends DCLogic {
         headStyle: { display: 'flex', gap: '14px', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: (st.wsOpen || {})[m.id] ? '16px' : '0' },
         kategori: m.kategori || '',
         onKategori: e => ubah('kategori', e.target.value),
-        batasDaftar: m.batasDaftar || '',
-        onBatas: e => ubah('batasDaftar', e.target.value),
+        batasDaftar: this.batasTanggal(m),
+        /* Dipilih dari kalender; label teks ikut diperbarui. Kosongkan = selama kuota tersedia. */
+        onBatas: e => { const v0 = String(e.target.value || ''); simpanMeta(list => { const x = list.find(y => y.id === m.id); if (x) { x.batasTgl = v0; x.batasDaftar = v0 ? this.labelTanggal(v0) : ''; } }); },
         ringkasan: m.ringkasan || '',
         onRingkasan: e => ubah('ringkasan', e.target.value),
         deskripsi: m.deskripsi || '',
@@ -11155,12 +11204,19 @@ class Component extends DCLogic {
     v.certNameSize = UK.nama; v.certMetaSize = UK.isi;
     v.onCertNameSize = e => ubahWs('certNameSize', Math.max(10, Math.min(80, Number(e.target.value) || 34)));
     v.onCertMetaSize = e => ubahWs('certMetaSize', Math.max(6, Math.min(30, Number(e.target.value) || 12.5)));
-    const mulaiGeser = jenis => e => {
+    const simpanLetak = (jenis, o) => {
+      if (jenis === 'nama') return ubahWs(Object.assign({}, o.x != null ? { certNameX: o.x } : {}, o.y != null ? { certNameY: o.y } : {}, o.w != null ? { certNameW: o.w } : {}));
+      const fld = String(jenis).slice(2);
+      const pos = Object.assign({}, curWs.certPos || {});
+      pos[fld] = Object.assign({}, pos[fld] || {}, o);
+      ubahWs({ certPos: pos });
+    };
+    const mulaiGeser = (jenis, urut, jumlah) => e => {
       const el = e.currentTarget, box = el && el.parentElement;
       if (!box) return;
       if (e.cancelable) e.preventDefault();
       const r = box.getBoundingClientRect();
-      const L0 = this.certLetak(curWs, jenis);
+      const L0 = this.certLetak(curWs, jenis, null, urut, jumlah);
       const w0 = L0.w;
       const titik = ev => (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
       const sx = titik(e).clientX, sy = titik(e).clientY;
@@ -11175,19 +11231,19 @@ class Component extends DCLogic {
       const lepas = () => {
         ['mousemove', 'touchmove'].forEach(n => window.removeEventListener(n, gerak)); ['mouseup', 'touchend', 'touchcancel'].forEach(n => window.removeEventListener(n, lepas));
         this.setState({ certGeser: null });
-        if (akhir.x !== L0.x || akhir.y !== L0.y) ubahWs(jenis === 'nama' ? { certNameX: akhir.x, certNameY: akhir.y } : { certMetaX: akhir.x, certMetaY: akhir.y });
+        if (akhir.x !== L0.x || akhir.y !== L0.y) simpanLetak(jenis, { x: akhir.x, y: akhir.y });
       };
       ['mousemove', 'touchmove'].forEach(n => window.addEventListener(n, gerak, { passive: false })); ['mouseup', 'touchend', 'touchcancel'].forEach(n => window.addEventListener(n, lepas));
       this.setState({ certGeser: akhir });
     };
     /* Tarik tepi kiri/kanan kotak untuk mengatur lebarnya; teks melipat di dalam kotak. */
-    const mulaiTarik = (jenis, sisi) => e => {
+    const mulaiTarik = (jenis, sisi, urut, jumlah) => e => {
       if (e.stopPropagation) e.stopPropagation();
       if (e.cancelable) e.preventDefault();
       const el = e.currentTarget && e.currentTarget.parentElement, box = el && el.parentElement;
       if (!box) return;
       const r = box.getBoundingClientRect(), er = el.getBoundingClientRect();
-      const L0 = this.certLetak(curWs, jenis);
+      const L0 = this.certLetak(curWs, jenis, null, urut, jumlah);
       const kiri0 = (er.left - r.left) / r.width * 100, kanan0 = (er.right - r.left) / r.width * 100;
       const titik = ev => (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
       const sx = titik(e).clientX;
@@ -11206,7 +11262,7 @@ class Component extends DCLogic {
       const lepas = () => {
         ['mousemove', 'touchmove'].forEach(n => window.removeEventListener(n, gerak)); ['mouseup', 'touchend', 'touchcancel'].forEach(n => window.removeEventListener(n, lepas));
         this.setState({ certGeser: null });
-        if (akhir) ubahWs(jenis === 'nama' ? { certNameX: akhir.x, certNameW: akhir.w } : { certMetaX: akhir.x, certMetaW: akhir.w });
+        if (akhir) simpanLetak(jenis, { x: akhir.x, y: L0.y, w: akhir.w });
       };
       ['mousemove', 'touchmove'].forEach(n => window.addEventListener(n, gerak, { passive: false })); ['mouseup', 'touchend', 'touchcancel'].forEach(n => window.addEventListener(n, lepas));
     };
@@ -11215,11 +11271,11 @@ class Component extends DCLogic {
     v.certGeserNama = mulaiGeser('nama');
     v.certGeserMeta = mulaiGeser('meta');
     v.certNameY = Math.round(LN.y); v.certMetaY = Math.round(LM.y);
-    v.certPosisiReset = () => ubahWs({ certNameX: null, certNameY: 46, certMetaX: null, certMetaY: 62, certNameW: null, certMetaW: null, certNameSize: null, certMetaSize: null });
+    v.certPosisiReset = () => ubahWs({ certNameX: null, certNameY: 46, certMetaX: null, certMetaY: 62, certNameW: null, certMetaW: null, certNameSize: null, certMetaSize: null, certPos: null });
     v.certAlignOpts = [['kiri', '⇤ Rata kiri'], ['tengah', '↔ Tengah'], ['kanan', 'Rata kanan ⇥']].map(([id, label]) => {
       const on = (curWs.certAlign || 'tengah') === id;
       /* Ganti perataan: titik jangkar kembali ke posisi bawaan perataan itu. */
-      return { label, go: () => ubahWs({ certAlign: id, certNameX: null, certMetaX: null }), style: { background: on ? '#A5121C' : '#FFF', color: on ? '#FFF' : '#5C534B', border: '1px solid ' + (on ? '#A5121C' : '#E0D8CE'), borderRadius: '100px', padding: '9px 14px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' } };
+      return { label, go: () => { const pos = {}; Object.keys(curWs.certPos || {}).forEach(k => { pos[k] = Object.assign({}, curWs.certPos[k]); delete pos[k].x; }); ubahWs({ certAlign: id, certNameX: null, certMetaX: null, certPos: pos }); }, style: { background: on ? '#A5121C' : '#FFF', color: on ? '#FFF' : '#5C534B', border: '1px solid ' + (on ? '#A5121C' : '#E0D8CE'), borderRadius: '100px', padding: '9px 14px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' } };
     });
     v.certJp = curWs.certJp == null ? '' : String(curWs.certJp);
     v.onCertJp = e => {
@@ -11229,9 +11285,14 @@ class Component extends DCLogic {
       else ubahWs('certJp', val);
     };
     v.certContohRows = certPilih
-      .map(f => ({ label: this.certLabel(curWs, f) + ':', value: this.certBaris(curWs, contoh, f) }))
+      .map(f => ({ f, label: this.certLabel(curWs, f) + ':', value: this.certBaris(curWs, contoh, f) }))
       .filter(x => x.value)
-      .map(x => Object.assign(x, {
+      .map((x, i, arr) => Object.assign(x, {
+        /* Kotak data terpisah: masing-masing bisa diseret dan ditarik lebarnya. */
+        boxStyle: Object.assign({ position: 'absolute', textAlign: rataP, fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif" }, kotakGeser(this.certLetak(curWs, 'f:' + x.f, gsr, i, arr.length), gsr && gsr.jenis === 'f:' + x.f)),
+        geser: mulaiGeser('f:' + x.f, i, arr.length),
+        tarikKiri: mulaiTarik('f:' + x.f, 'kiri', i, arr.length),
+        tarikKanan: mulaiTarik('f:' + x.f, 'kanan', i, arr.length),
         labelStyle: { fontSize: cq(UK.isi * 0.6), fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: '#7A6F66', lineHeight: 1.2 },
         valueStyle: { fontFamily: "'Plus Jakarta Sans',system-ui,sans-serif", fontSize: cq(UK.isi), fontWeight: 600, color: '#1B1714', lineHeight: 1.3, marginTop: '2px' }
       }));
@@ -11306,10 +11367,18 @@ class Component extends DCLogic {
       });
     };
     v.certMsg = st.certMsg || '';
-    v.certOrang = db.participants.map(p => ({
-      name: p.name, sub: [p.code, p.group].filter(Boolean).join(' · '),
-      unduh: () => this.cetakSertifikat(curWs, p)
-    }));
+    const tglUnduh = s => { try { return new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }); } catch (e) { return ''; } };
+    const sudahUnduh = db.participants.filter(p => p.certUnduhAt).length;
+    v.certUnduhRingkas = db.participants.length ? sudahUnduh + ' dari ' + db.participants.length + ' peserta sudah mengunduh sertifikatnya.' : '';
+    v.certOrang = db.participants
+      .map(p => ({
+        name: p.name, sub: [p.code, p.group].filter(Boolean).join(' · '),
+        /* Tanda: peserta sudah mengunduh sertifikatnya sendiri. */
+        sudah: !!p.certUnduhAt,
+        unduhInfo: p.certUnduhAt ? '✓ Diunduh peserta · ' + tglUnduh(p.certUnduhTerakhir || p.certUnduhAt) + ((p.certUnduhN || 0) > 1 ? ' (' + p.certUnduhN + '×)' : '') : 'Belum diunduh peserta',
+        unduhInfoStyle: { fontSize: '11.5px', fontWeight: 700, marginTop: '3px', color: p.certUnduhAt ? '#2C6B2F' : '#B0A59C' },
+        unduh: () => this.cetakSertifikat(curWs, p)
+      }));
     v.certKosong = !db.participants.length;
     /* Admin penuh hanya bisa dibuat super admin; panitia menambah rekan dengan peran di bawahnya. */
     v.roleOptions = Object.keys(this.ROLES).filter(id => st.isSuper || id !== 'penuh').map(id => ({ id, label: this.ROLES[id] }));
@@ -12906,7 +12975,7 @@ class Component extends DCLogic {
         ['profil', '◧', 'Profil event', [m.title, m.kategori].filter(Boolean).join(' · ') || 'Judul, ringkasan, deskripsi',
           [F('Nama event', 'title', row.onTitle, null, '', true), F('Kategori', 'kategori', row.onKategori), SEL('Jenis', 'jenis', row.onJenis, [['workshop', 'Workshop'], ['seminar', 'Seminar'], ['webinar', 'Webinar'], ['diskusi', 'Diskusi'], ['rangkaian', 'Rangkaian']]), F('Ringkasan', 'ringkasan', row.onRingkasan, 'area'), F('Deskripsi', 'deskripsi', row.onDeskripsi, 'area')]],
         ['jadwal', '◷', 'Jadwal & lokasi', [m.dateLabel, m.place, m.placeOnline].filter(x => String(x || '').trim()).join(' · ') || 'Tanggal, format, lokasi',
-          [F('Tanggal', 'dateLabel', row.onDate, null, 'mis. 27–29 November 2026'), F('Batas daftar', 'batasDaftar', row.onBatas, null, 'mis. 25 November 2026'), SEL('Format', 'format', row.onFormat, [['offline', 'Luring'], ['online', 'Daring'], ['hybrid', 'Hybrid']]), F(hyb ? 'Lokasi luring' : 'Tempat', 'place', row.onPlace), F('Lokasi daring', 'placeOnline', row.onPlaceOnline, null, 'mis. Zoom & LMS Ruang')]],
+          [F('Tanggal', 'dateLabel', row.onDate, null, 'mis. 27–29 November 2026'), Object.assign(F('Batas daftar', 'batasDaftar', row.onBatas, null, ''), { type: 'date', value: this.batasTanggal(m) }), SEL('Format', 'format', row.onFormat, [['offline', 'Luring'], ['online', 'Daring'], ['hybrid', 'Hybrid']]), F(hyb ? 'Lokasi luring' : 'Tempat', 'place', row.onPlace), F('Lokasi daring', 'placeOnline', row.onPlaceOnline, null, 'mis. Zoom & LMS Ruang')]],
         ['kuota', '◎', 'Kuota peserta', kq.total ? kq.total + ' kursi' + (hyb && (m.quotaOffline || m.quotaOnline) ? ' · luring ' + (m.quotaOffline || 0) + ' · daring ' + (m.quotaOnline || 0) : '') : 'Tanpa batas',
           hyb ? [F('Kuota luring', 'quotaOffline', row.onQuotaOffline, 'number'), F('Kuota daring', 'quotaOnline', row.onQuotaOnline, 'number'), F('Kuota total (bila keduanya 0)', 'quota', row.onQuota, 'number')] : [F('Kuota (0 = tanpa batas)', 'quota', row.onQuota, 'number')]],
         ['biaya', '%', 'Biaya & pendaftaran', (m.donasi ? 'Donasi bebas' : harga) + ' · ' + (regLbl[m.registration || 'panitia'] || ''),
