@@ -6326,9 +6326,12 @@ class Component extends DCLogic {
   capaianPeserta(p) {
     const db = this.state.db || {};
     const ses = db.sessions || [];
-    let hadir = 0, preT = 0, preN = 0, postT = 0, postN = 0;
+    let hadir = 0, sesiCi = 0, preT = 0, preN = 0, postT = 0, postN = 0;
     ses.forEach(s => {
       const R = (db.responses || {})[s.id] || {};
+      /* Kehadiran hanya dihitung dari sesi yang memasang check in. */
+      const pakaiCi = (s.blocks || []).some(b => b.type === 'checkin' && b.enabled !== false);
+      if (pakaiCi) sesiCi++;
       if ((R.checkins || {})[p.id]) hadir++;
       const pb = this.quizOf(s, 'pre'), pob = this.quizOf(s, 'post');
       const pr = pb && ((R.quiz || {})[pb.id] || {})[p.id];
@@ -6338,7 +6341,8 @@ class Component extends DCLogic {
     });
     const pre = preN ? Math.round(preT / preN) : null;
     const post = postN ? Math.round(postT / postN) : null;
-    return { hadir, totalSesi: ses.length, pre, post, selisih: pre != null && post != null ? post - pre : null };
+    /* adaCheckin false → event tanpa check in: data kehadiran tidak ditampilkan di mana pun. */
+    return { hadir, totalSesi: ses.length, sesiCi, adaCheckin: sesiCi > 0, pre, post, selisih: pre != null && post != null ? post - pre : null };
   }
   /* Letak nama/keterangan di sertifikat (persen lembar). x = titik jangkar sesuai perataan:
      rata kiri → tepi kiri teks, tengah → titik tengah, rata kanan → tepi kanan. */
@@ -6377,7 +6381,7 @@ class Component extends DCLogic {
       case 'kode': return String(p.code || '').trim();
       case 'kelompok': return String(p.group || '').trim();
       case 'instansi': return String(p.org || '').trim();
-      case 'hadir': return c.hadir + ' dari ' + c.totalSesi + ' sesi';
+      case 'hadir': return c.adaCheckin ? c.hadir + ' dari ' + c.sesiCi + ' sesi' : '';
       case 'sesi': return c.totalSesi + ' sesi';
       case 'jp': { const j = String(ws.certJp == null ? '' : ws.certJp).trim(); return !j ? '' : /^\d+([.,]\d+)?$/.test(j) ? j + ' JP (Jam Pelajaran)' : j; }
       case 'pre': return c.pre == null ? '' : String(c.pre);
@@ -6416,6 +6420,7 @@ class Component extends DCLogic {
     if (ws.certPage2) {
       const db2 = this.state.db || {};
       const R2 = db2.responses || {};
+      const adaCi2 = this.capaianPeserta(p).adaCheckin;
       const sesiRows = (db2.sessions || []).map((ses, i) => {
         const hadir = ((R2[ses.id] || {}).checkins || {})[p.id];
         const materi = (ses.blocks || []).filter(b => b.enabled !== false)
@@ -6424,7 +6429,7 @@ class Component extends DCLogic {
         return '<tr><td><b>' + (i + 1) + '</b></td><td><b>' + E(ses.title) + '</b>' +
           (jadwal ? '<span class="ket">' + E(jadwal) + '</span>' : '') +
           (materi ? '<span class="ket">' + E(materi) + '</span>' : '') +
-          '</td><td>' + (hadir ? 'Hadir ' + E(hadir) : '—') + '</td></tr>';
+          '</td>' + (adaCi2 ? '<td>' + (hadir ? 'Hadir ' + E(hadir) : '—') + '</td>' : '') + '</tr>';
       }).join('');
       const capaian = (Array.isArray(ws.capaian) ? ws.capaian : []).filter(x => String(x || '').trim());
       const daftarCapaian = capaian.length
@@ -6435,7 +6440,7 @@ class Component extends DCLogic {
       const ident = [
         { l: 'Nama Peserta', v: p.name },
         { l: 'Kode Peserta', v: p.code || '—' },
-        { l: 'Kehadiran', v: c2.totalSesi ? c2.hadir + ' dari ' + c2.totalSesi + ' sesi' : '—' },
+        c2.adaCheckin ? { l: 'Kehadiran', v: c2.hadir + ' dari ' + c2.sesiCi + ' sesi' } : null,
         c2.pre != null ? { l: 'Pre Test', v: String(c2.pre) } : null,
         c2.post != null ? { l: 'Post Test', v: String(c2.post) } : null
       ].filter(Boolean).map(x => '<div><span>' + E(x.l) + '</span><b>' + E(x.v) + '</b></div>').join('');
@@ -6448,7 +6453,7 @@ class Component extends DCLogic {
           '<div style="flex:1.65">' +
             '<h2>Rangkaian sesi</h2>' +
             (sesiRows
-              ? '<table><thead><tr><th style="width:8mm">No</th><th>Sesi &amp; materi</th><th style="width:34mm">Kehadiran</th></tr></thead><tbody>' + sesiRows + '</tbody></table>'
+              ? '<table><thead><tr><th style="width:8mm">No</th><th>Sesi &amp; materi</th>' + (adaCi2 ? '<th style="width:34mm">Kehadiran</th>' : '') + '</tr></thead><tbody>' + sesiRows + '</tbody></table>'
               : '<p style="font-size:9pt;color:#7A6F66;margin:0">Belum ada sesi tercatat.</p>') +
           '</div>' +
           '<div style="flex:1">' +
@@ -8346,7 +8351,7 @@ class Component extends DCLogic {
       const cs = this.capaianPeserta(akuCert);
       v.certSayaNote = [
         wsSaya.title,
-        cs.totalSesi ? 'hadir ' + cs.hadir + ' dari ' + cs.totalSesi + ' sesi' : '',
+        cs.adaCheckin ? 'hadir ' + cs.hadir + ' dari ' + cs.sesiCi + ' sesi' : '',
         cs.pre != null && cs.post != null ? 'pre ' + cs.pre + ' → post ' + cs.post : ''
       ].filter(Boolean).join(' · ');
     }
@@ -9164,7 +9169,7 @@ class Component extends DCLogic {
           { label: 'Event', value: (wsAktif && wsAktif.title) || '—' },
           { label: 'Penyelenggara', value: (wsAktif && wsAktif.partnerName) || 'Islamidotco' },
           { label: 'Tanggal', value: (wsAktif && wsAktif.dateLabel) || '—' },
-          { label: 'Kehadiran', value: c.totalSesi ? c.hadir + ' dari ' + c.totalSesi + ' sesi' : '—' },
+          { label: 'Kehadiran', value: c.adaCheckin ? c.hadir + ' dari ' + c.sesiCi + ' sesi' : '—' },
           { label: 'Pre test', value: c.pre == null ? '—' : String(c.pre) },
           { label: 'Post test', value: c.post == null ? '—' : String(c.post) },
           { label: 'Peningkatan', value: c.selisih == null ? '—' : (c.selisih >= 0 ? '+' : '') + c.selisih + ' poin' }
